@@ -1,0 +1,261 @@
+import os
+from pathlib import Path
+from decouple import config, Csv
+from django.templatetags.static import static
+from django.urls import reverse_lazy
+from django.utils.translation import gettext_lazy as _
+from datetime import timedelta
+
+# -*- Core Settings -*-
+BASE_DIR = Path(__file__).resolve().parent.parent
+SECRET_KEY = config("SECRET_KEY")
+DEBUG = config("DEBUG", default=False, cast=bool)
+
+# Permite que el servidor acepte peticiones de cualquier IP o dominio
+ALLOWED_HOSTS = ["*"]
+
+ROOT_URLCONF = "core.urls"
+WSGI_APPLICATION = "core.wsgi.application"
+
+# -*- Apps & Middleware -*-
+INSTALLED_APPS = [
+    # Unfold Admin
+    "unfold",
+    "unfold.contrib.filters",
+    # Django Base
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    # Third-Party Apps
+    "corsheaders",
+    "rest_framework",
+    "rest_framework_simplejwt",
+    "drf_spectacular",
+    # Local Apps
+    "apps.api.users",
+    "apps.api.base",
+    "apps.api.monitoring",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "corsheaders.middleware.CorsMiddleware",  # Debe ir lo más arriba posible
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+# -*- CORS Settings (Permite peticiones de cualquier computadora/frontend) -*-
+CORS_ALLOW_ALL_ORIGINS = True
+
+# -*- Database -*-
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": config("DB_NAME"),
+        "USER": config("DB_USER"),
+        "PASSWORD": config("DB_PASSWORD"),
+        "HOST": config("DB_HOST"),
+        "PORT": config("DB_PORT", cast=int),
+        "OPTIONS": {
+            "options": "-c search_path=dbo",
+        },
+    }
+}
+
+# -*- Authentication & Users -*-
+AUTH_USER_MODEL = "users.User"
+
+AUTH_PASSWORD_VALIDATORS = [
+    {
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"
+    },
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+
+# -*- Templates -*-
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],  # <--- CORREGIDO AQUÍ
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
+
+# -*- Session Settings (Django Admin) -*-
+# 1. Forzar a que la sesión expire en un tiempo específico, no cuando se cierre el navegador (opcional, pero recomendado)
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+
+# 2. Configurar la duración de la cookie de sesión a 40 minutos (en segundos: 40 * 60)
+SESSION_COOKIE_AGE = 40 * 60
+
+# 3. Guardar (y por lo tanto, reiniciar el contador) de la sesión con cada petición.
+# Si está en True: el usuario tendrá 40 minutos de inactividad antes de que lo saque.
+# Si está en False: a los 40 minutos exactos de haber hecho login, lo sacará (igual que el token JWT).
+SESSION_SAVE_EVERY_REQUEST = False
+
+# -*- Token de el fornent para poder mantener la sesion durante 40mins  -*-
+SIMPLE_JWT = {
+    # El token de acceso dura 30 segundos (fuerza al frontend a intentar renovarlo rápido)
+    "ACCESS_TOKEN_LIFETIME": timedelta(seconds=30),
+    # La "llave maestra" muere al minuto exacto. Aquí es donde se cierra la sesión.
+    "REFRESH_TOKEN_LIFETIME": timedelta(minutes=1),
+    "ROTATE_REFRESH_TOKENS": False,
+    "BLACKLIST_AFTER_ROTATION": False,
+    "AUTH_HEADER_TYPES": ("Bearer",),
+}
+
+# -*- Internationalization (i18n) -*-
+LANGUAGE_CODE = "es-mx"
+USE_I18N = True
+
+# -*- Static & Media Files -*-
+STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STATICFILES_DIRS = [
+    BASE_DIR / "static",
+]
+
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"  # <--- CORREGIDO AQUÍ (Consistente con pathlib)
+
+# -*- Django Rest Framework & JWT -*-
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ),
+    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+# -*- DRF Spectacular (API Documentation) -*-
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Fluxus API",
+    "DESCRIPTION": "Documentación de la API para Fluxus Admin",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+}
+
+# -*- Unfold Admin Settings -*-
+UNFOLD = {
+    "SITE_TITLE": "Custom Admin Title",
+    "SITE_HEADER": "Fluxus Admin",
+    "SITE_SUBHEADER": "Panel de Control",
+    "SITE_URL": "/",
+    "SITE_SYMBOL": "speed",
+    "SITE_ICON": {
+        "light": lambda request: "https://tu-url.com/avatar.png",
+        "dark": lambda request: "https://tu-url.com/avatar.png",
+    },
+    "SITE_LOGO": {
+        "light": lambda request: static("logo.png"),
+        "dark": lambda request: static("logo.png"),
+    },
+    "SHOW_HISTORY": True,
+    "SHOW_VIEW_ON_SITE": True,
+    "COLORS": {
+        "primary": {
+            "50": "oklch(96.7% 0.013 259.63)",
+            "100": "oklch(93.2% 0.03 258.91)",
+            "200": "oklch(86.5% 0.065 258.11)",
+            "300": "oklch(76.2% 0.119 257.26)",
+            "400": "oklch(63.2% 0.187 256.41)",
+            "500": "oklch(51.3% 0.229 255.5)",
+            "600": "oklch(43.8% 0.231 254.9)",
+            "700": "oklch(37.4% 0.218 253.95)",
+            "800": "oklch(31.8% 0.199 252.88)",
+            "900": "oklch(23.7% 0.169 251.21)",
+            "950": "oklch(15.9% 0.133 249.25)",
+        },
+    },
+    "LOGIN": {
+        "redirect_after": lambda request: reverse_lazy("admin:index"),
+    },
+    "SIDEBAR": {
+        "show_search": True,
+        "command_search": True,
+        "show_all_applications": True,
+        "navigation": [
+            {
+                "title": _("Navegación"),
+                "separator": False,
+                "collapsible": False,
+                "items": [
+                    {
+                        "title": _("Dashboard"),
+                        "icon": "dashboard",
+                        "link": reverse_lazy("admin:index"),
+                    },
+                ],
+            },
+            # -*- Configuración del menú de Catálogos Base -*-
+            {
+                "title": _("Catalogos Base"),
+                "separator": True,
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": _("Estatus"),
+                        # -*- Íconos recomendados: checklist, list_alt, category, toggle_on -*-
+                        "icon": "checklist",
+                        "link": reverse_lazy("admin:base_status_changelist"),
+                    },
+                ],
+            },
+            # -*- Configuración del menú de Herramientas -*-
+            {
+                "title": _("Herramientas"),
+                "separator": True,
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": _("Temperatura y Humedad"),
+                        # -*- Íconos recomendados: sensors, device_thermostat, weather_mix -*-
+                        "icon": "sensors",
+                        "link": reverse_lazy(
+                            "admin:monitoring_temperaturehumidity_changelist"
+                        ),
+                    },
+                ],
+            },
+            {
+                "title": _("Administración"),
+                "separator": True,
+                "collapsible": True,
+                "items": [
+                    {
+                        "title": _("Usuarios"),
+                        "icon": "people",
+                        "link": reverse_lazy("admin:users_user_changelist"),
+                    },
+                    {
+                        "title": _("Roles"),
+                        "icon": "admin_panel_settings",
+                        "link": reverse_lazy("admin:users_role_changelist"),
+                    },
+                    {
+                        "title": _("Permisos"),
+                        "icon": "lock",
+                        "link": reverse_lazy("admin:users_permiso_changelist"),
+                    },
+                ],
+            },
+        ],
+    },
+}
