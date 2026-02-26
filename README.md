@@ -65,6 +65,7 @@ Crea un archivo `.env` en la raíz del proyecto basándote en un `.env.example` 
 Prepara tu base de datos creando las tablas necesarias:
 
 ```bash
+python manage.py makemigrations
 python manage.py migrate
 ```
 
