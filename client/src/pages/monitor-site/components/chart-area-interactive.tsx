@@ -164,7 +164,7 @@ export function ChartAreaInteractive({ data, isLoading = false, title = "Estadí
           <div className="flex flex-wrap gap-2">
 
             {/* 1. Selector de Año (Siempre visible) */}
-            <Select value={selectedYear} onValueChange={setSelectedYear}>
+            {/* <Select value={selectedYear} onValueChange={setSelectedYear}>
               <SelectTrigger className="w-[100px]">
                 <SelectValue placeholder="Año" />
               </SelectTrigger>
@@ -173,10 +173,10 @@ export function ChartAreaInteractive({ data, isLoading = false, title = "Estadí
                   <SelectItem key={year} value={year}>{year}</SelectItem>
                 ))}
               </SelectContent>
-            </Select>
+            </Select> */}
 
             {/* 2. Selector de Tipo de Filtro */}
-            <Select value={filterType} onValueChange={(val: FilterType) => setFilterType(val)}>
+            {/* <Select value={filterType} onValueChange={(val: FilterType) => setFilterType(val)}>
               <SelectTrigger className="w-[130px]">
                 <SelectValue placeholder="Filtro" />
               </SelectTrigger>
@@ -185,11 +185,11 @@ export function ChartAreaInteractive({ data, isLoading = false, title = "Estadí
                 <SelectItem value="mes">Mensual</SelectItem>
                 <SelectItem value="trimestre">Trimestral</SelectItem>
               </SelectContent>
-            </Select>
+            </Select> */}
 
             {/* 3. Controles Contextuales */}
 
-            {/* Si es MES o QUINCENA: Mostrar selector de Mes */}
+            {/* Si es MES o QUINCENA: Mostrar selector de Mes
             {(filterType === "mes" || filterType === "quincena") && (
               <Select value={selectedMonth} onValueChange={setSelectedMonth}>
                 <SelectTrigger className="w-[140px]">
@@ -201,10 +201,10 @@ export function ChartAreaInteractive({ data, isLoading = false, title = "Estadí
                   ))}
                 </SelectContent>
               </Select>
-            )}
+            )} */}
 
             {/* Si es QUINCENA: Mostrar selector de 1ra/2da quincena */}
-            {filterType === "quincena" && (
+            {/* {filterType === "quincena" && (
               <Select value={selectedQuincena} onValueChange={setSelectedQuincena}>
                 <SelectTrigger className="w-[140px]">
                   <SelectValue placeholder="Periodo" />
@@ -214,9 +214,9 @@ export function ChartAreaInteractive({ data, isLoading = false, title = "Estadí
                   <SelectItem value="2">2ª (Día 16-Fin)</SelectItem>
                 </SelectContent>
               </Select>
-            )}
+            )} */}
 
-            {/* Si es TRIMESTRE: Mostrar Q1-Q4 */}
+            {/* Si es TRIMESTRE: Mostrar Q1-Q4
             {filterType === "trimestre" && (
               <Select value={selectedQuarter} onValueChange={setSelectedQuarter}>
                 <SelectTrigger className="w-[120px]">
@@ -229,7 +229,7 @@ export function ChartAreaInteractive({ data, isLoading = false, title = "Estadí
                   <SelectItem value="4">Q4 (Oct-Dic)</SelectItem>
                 </SelectContent>
               </Select>
-            )}
+            )} */}
           </div>
         </div>
       </CardHeader>

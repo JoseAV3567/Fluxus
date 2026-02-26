@@ -112,9 +112,9 @@ SESSION_SAVE_EVERY_REQUEST = False
 # -*- Token de el fornent para poder mantener la sesion durante 40mins  -*-
 SIMPLE_JWT = {
     # El token de acceso dura 30 segundos (fuerza al frontend a intentar renovarlo rápido)
-    "ACCESS_TOKEN_LIFETIME": timedelta(seconds=30),
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=60),
     # La "llave maestra" muere al minuto exacto. Aquí es donde se cierra la sesión.
-    "REFRESH_TOKEN_LIFETIME": timedelta(minutes=1),
+    "REFRESH_TOKEN_LIFETIME": timedelta(minutes=60),
     "ROTATE_REFRESH_TOKENS": False,
     "BLACKLIST_AFTER_ROTATION": False,
     "AUTH_HEADER_TYPES": ("Bearer",),

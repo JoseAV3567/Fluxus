@@ -33,7 +33,10 @@ import {
   GripVertical,
   Columns2,
   Loader,
-  Plus,
+  // Plus,
+  Calendar,
+  Download,
+  Info,
 } from "lucide-react"
 import {
   type ColumnDef,
@@ -51,7 +54,7 @@ import {
   type VisibilityState,
 } from "@tanstack/react-table"
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts"
-import { toast } from "sonner"
+// import { toast } from "sonner"
 import { z } from "zod"
 
 import { schema } from "../schemas/task-schema"
@@ -104,9 +107,16 @@ import {
 import {
   Tabs,
   TabsContent,
-  TabsList,
-  TabsTrigger,
+  // TabsList,
+  // TabsTrigger,
 } from "@/components/ui/tabs"
+
+// --- IMPORTAMOS EL POPOVER ---
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 
 // --- COMPONENTES AUXILIARES ---
 
@@ -267,8 +277,7 @@ function DraggableRow({ row }: { row: Row<any> }) {
   )
 }
 
-// --- SUB-COMPONENTE TABLE CONTENT (EXTRAÍDO) ---
-// Al estar fuera, React no lo desmonta en cada render
+// --- SUB-COMPONENTE TABLE CONTENT ---
 interface TableContentProps {
   currentTable: ReturnType<typeof useReactTable<any>>
   currentDataIds: UniqueIdentifier[]
@@ -278,18 +287,17 @@ interface TableContentProps {
   enableSelection: boolean
 }
 
-function TableContent({ 
-  currentTable, 
-  currentDataIds, 
+function TableContent({
+  currentTable,
+  currentDataIds,
   handleCurrentDragEnd,
   sensors,
   sortableId,
   enableSelection
 }: TableContentProps) {
-  
-  // Función auxiliar para prevenir saltos al hacer click
+
   const handlePageChange = (e: React.MouseEvent, action: () => void) => {
-    e.preventDefault(); // Previene comportamiento nativo
+    e.preventDefault();
     action();
   };
 
@@ -312,9 +320,9 @@ function TableContent({
                       {header.isPlaceholder
                         ? null
                         : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
-                          )}
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
                     </TableHead>
                   ))}
                 </TableRow>
@@ -346,14 +354,14 @@ function TableContent({
       </div>
       <div className="flex items-center justify-between px-4">
         {enableSelection ? (
-           <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
-             {currentTable.getFilteredSelectedRowModel().rows.length} of{" "}
-             {currentTable.getFilteredRowModel().rows.length} row(s) selected.
-           </div>
+          <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
+            {currentTable.getFilteredSelectedRowModel().rows.length} of{" "}
+            {currentTable.getFilteredRowModel().rows.length} row(s) selected.
+          </div>
         ) : (
-          <div className="flex-1" /> 
+          <div className="flex-1" />
         )}
-       
+
         <div className="flex w-full items-center gap-8 lg:w-fit">
           <div className="hidden items-center gap-2 lg:flex">
             <Label htmlFor="rows-per-page" className="text-sm font-medium">
@@ -430,8 +438,6 @@ function TableContent({
   )
 }
 
-// --- INTERFAZ PRINCIPAL ---
-
 type ViewType = "outline" | "past-performance" | "key-personnel" | "focus-documents"
 
 interface DataTableProps {
@@ -448,9 +454,11 @@ interface DataTableProps {
   }
   enableSelection?: boolean
   enableActions?: boolean
-  // NUEVA PROP
   enableAddSection?: boolean
   storageKey?: string
+  startDate?: string
+  endDate?: string
+  onDateChange?: (start: string, end: string) => void
 }
 
 export function DataTable({
@@ -462,10 +470,13 @@ export function DataTable({
   viewTitles = {},
   enableSelection = true,
   enableActions = true,
-  enableAddSection = true, // Por defecto true
+  enableAddSection = true,
   storageKey = "data-table-visibility",
+  startDate = "",
+  endDate = "",
+  onDateChange,
 }: DataTableProps) {
-  
+
   const titles = {
     outline: viewTitles.outline || "Outline",
     pastPerformance: viewTitles.pastPerformance || "Past Performance",
@@ -486,7 +497,6 @@ export function DataTable({
     pageSize: 10,
   })
 
-  // Persistencia de columnas
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>(() => {
     if (typeof window !== "undefined") {
       try {
@@ -500,13 +510,17 @@ export function DataTable({
   })
 
   React.useEffect(() => {
+    setData(initialData)
+  }, [initialData])
+
+  React.useEffect(() => {
     if (typeof window !== "undefined") {
       localStorage.setItem(storageKey, JSON.stringify(columnVisibility))
     }
   }, [columnVisibility, storageKey])
 
   const [activeTab, setActiveTab] = React.useState<string>(defaultView)
-  
+
   const sortableId = React.useId()
   const sensors = useSensors(
     useSensor(MouseSensor, {}),
@@ -539,8 +553,8 @@ export function DataTable({
       return {
         accessorKey: key,
         header: key.replace(/([A-Z])/g, ' $1').replace(/^./, (str) => str.toUpperCase()),
-        cell: renderFn 
-          ? renderFn 
+        cell: renderFn
+          ? renderFn
           : ({ row }: any) => <div>{row.getValue(key)}</div>,
         enableHiding: true,
       }
@@ -561,7 +575,7 @@ export function DataTable({
 
   const baseTableConfig = {
     state: { sorting, columnVisibility, rowSelection, columnFilters, pagination },
-    getRowId: (row: any) => row.id.toString(),
+    getRowId: (row: any) => row.id?.toString() || Math.random().toString(),
     enableRowSelection: enableSelection,
     onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
@@ -576,7 +590,7 @@ export function DataTable({
     getFacetedUniqueValues: getFacetedUniqueValues(),
   }
 
-  const table = useReactTable({ ...baseTableConfig, data, columns });
+  const table = useReactTable({ ...baseTableConfig, data: data, columns });
   const pastPerformanceTable = useReactTable({ ...baseTableConfig, data: pastPerformance, columns: pastPerformanceColumns });
   const keyPersonnelTable = useReactTable({ ...baseTableConfig, data: keyPersonnel, columns: keyPersonnelColumns });
   const focusDocumentsTable = useReactTable({ ...baseTableConfig, data: focusDocuments, columns: focusDocumentsColumns });
@@ -600,111 +614,152 @@ export function DataTable({
       dataIds: dataIds,
       handler: createDragHandler(dataIds, setData),
       count: data.length,
-      hasData: data.length > 0 
+      hasData: data.length > 0
     },
-    {
-      id: "past-performance",
-      label: titles.pastPerformance,
-      tableInstance: pastPerformanceTable,
-      dataIds: pastPerformanceIds,
-      handler: createDragHandler(pastPerformanceIds, setPastPerformance),
-      count: pastPerformance.length,
-      hasData: pastPerformance.length > 0
-    },
-    {
-      id: "key-personnel",
-      label: titles.keyPersonnel,
-      tableInstance: keyPersonnelTable,
-      dataIds: keyPersonnelIds,
-      handler: createDragHandler(keyPersonnelIds, setKeyPersonnel),
-      count: keyPersonnel.length,
-      hasData: keyPersonnel.length > 0
-    },
-    {
-      id: "focus-documents",
-      label: titles.focusDocuments,
-      tableInstance: focusDocumentsTable,
-      dataIds: focusDocumentsIds,
-      handler: createDragHandler(focusDocumentsIds, setFocusDocuments),
-      count: focusDocuments.length,
-      hasData: focusDocuments.length > 0
-    }
   ]
 
   const currentViewConfig = tabConfig.find(t => t.id === activeTab) || tabConfig[0]
   const currentTable = currentViewConfig.tableInstance
-  const viewsWithData = tabConfig.filter(t => t.hasData)
-  const showTabs = viewsWithData.length > 1
+
+  // --- LÓGICA PARA VERIFICAR LOS 16 DÍAS (CORREGIDA) ---
+  const isDownloadEnabled = React.useMemo(() => {
+    if (!startDate || !endDate) return false;
+
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+
+    // Calculamos la diferencia de tiempo en milisegundos
+    const diffInTime = end.getTime() - start.getTime();
+
+    // Convertimos a días, redondeamos y sumamos 1 para que el conteo sea inclusivo
+    const diffInDays = Math.round(diffInTime / (1000 * 3600 * 24)) + 1;
+
+    return diffInDays >= 16;
+  }, [startDate, endDate]);
 
   return (
     <Tabs
       defaultValue={defaultView}
       value={activeTab}
       onValueChange={setActiveTab}
-      className="w-full flex-col justify-start gap-6"
+      className="w-full flex-col justify-start gap-6 mt-4"
     >
       <div className="flex items-center justify-between px-4 lg:px-6 flex-wrap gap-3">
-        <div className={showTabs ? "contents" : "hidden"}>
-          <Label htmlFor="view-selector" className="sr-only">View</Label>
-          <Select value={activeTab} onValueChange={setActiveTab}>
-            <SelectTrigger className="flex w-fit sm:hidden cursor-pointer" size="sm" id="view-selector">
-              <SelectValue placeholder="Select a view" />
-            </SelectTrigger>
-            <SelectContent>
-              {tabConfig.map((view) => (view.hasData) && (
-                <SelectItem key={view.id} value={view.id}>{view.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <TabsList className="**:data-[slot=badge]:bg-muted-foreground/30 hidden **:data-[slot=badge]:size-5 **:data-[slot=badge]:rounded-full **:data-[slot=badge]:px-1 sm:flex">
-             {tabConfig.map((view) => view.hasData && (
-               <TabsTrigger key={view.id} value={view.id} className="cursor-pointer">
-                 {view.label} 
-                 {view.id !== 'outline' && <Badge variant="secondary" className="ml-2">{view.count}</Badge>}
-               </TabsTrigger>
-             ))}
-          </TabsList>
-        </div>
 
         <div className="flex items-center gap-2 ml-auto">
+
+          {/* --- GRUPO: BOTÓN DESCARGAR EXCEL Y POPOVER DE INFORMACIÓN --- */}
+          <div className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              className="cursor-pointer"
+              disabled={!isDownloadEnabled}
+            >
+              <Download className="mr-2 size-4" />
+              <span className="hidden lg:inline">Descargar Excel</span>
+              <span className="lg:hidden">Excel</span>
+            </Button>
+
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-blue-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 cursor-pointer"
+                >
+                  <Info className="size-4" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-64 text-sm font-medium">
+                Debes seleccionar un rango de fechas de <strong className="text-blue-600 dark:text-blue-400">al menos 16 días</strong> para habilitar la descarga del reporte.
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          {/* --- FILTRO DE FECHAS --- */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="cursor-pointer">
-                <Columns2 />
-                <span className="hidden lg:inline">Customize Columns</span>
-                <span className="lg:hidden">Columns</span>
-                <ChevronDown />
+                <Calendar className="mr-2 size-4" />
+                <span className="hidden lg:inline">
+                  {startDate && endDate
+                    ? `${startDate} - ${endDate}`
+                    : startDate
+                      ? `Desde: ${startDate}`
+                      : endDate
+                        ? `Hasta: ${endDate}`
+                        : "Filter Dates"}
+                </span>
+                <span className="lg:hidden">Dates</span>
+                <ChevronDown className="ml-2 size-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              {currentTable.getAllColumns().filter(col => typeof col.accessorFn !== "undefined" && col.getCanHide())
-                .map((column) => (
-                  <DropdownMenuCheckboxItem
-                    key={column.id}
-                    className="capitalize"
-                    checked={column.getIsVisible()}
-                    onCheckedChange={(value) => column.toggleVisibility(!!value)}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" className="cursor-pointer">
+                  <Columns2 className="mr-2 size-4" />
+                  <span className="hidden lg:inline">Customize Columns</span>
+                  <span className="lg:hidden">Columns</span>
+                  <ChevronDown className="ml-2 size-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                {currentTable.getAllColumns().filter(col => typeof col.accessorFn !== "undefined" && col.getCanHide())
+                  .map((column) => (
+                    <DropdownMenuCheckboxItem
+                      key={column.id}
+                      className="capitalize cursor-pointer"
+                      checked={column.getIsVisible()}
+                      onCheckedChange={(value) => column.toggleVisibility(!!value)}
+                    >
+                      {column.id}
+                    </DropdownMenuCheckboxItem>
+                  ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <DropdownMenuContent align="end" className="w-56 p-3">
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="start-date" className="text-xs">Start Date</Label>
+                  <Input
+                    id="start-date"
+                    type="date"
+                    className="h-8 text-sm"
+                    value={startDate}
+                    onChange={(e) => onDateChange?.(e.target.value, endDate)}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="end-date" className="text-xs">End Date</Label>
+                  <Input
+                    id="end-date"
+                    type="date"
+                    className="h-8 text-sm"
+                    value={endDate}
+                    onChange={(e) => onDateChange?.(startDate, e.target.value)}
+                  />
+                </div>
+                {(startDate || endDate) && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onDateChange?.("", "")}
+                    className="mt-1 h-8 w-full text-xs text-muted-foreground cursor-pointer"
                   >
-                    {column.id}
-                  </DropdownMenuCheckboxItem>
-                ))}
+                    Clear Filters
+                  </Button>
+                )}
+              </div>
             </DropdownMenuContent>
           </DropdownMenu>
-          
-          {/* AQUÍ ESTÁ LA NUEVA FUNCIONALIDAD: RENDERIZADO CONDICIONAL */}
-          {enableAddSection && (
-            <Button variant="outline" size="sm" className="cursor-pointer">
-              <Plus />
-              <span className="hidden lg:inline">Add Section</span>
-            </Button>
-          )}
+
         </div>
       </div>
-      
+
       {tabConfig.map((view) => (
         <TabsContent key={view.id} value={view.id} className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6">
-          <TableContent 
+          <TableContent
             currentTable={view.tableInstance}
             currentDataIds={view.dataIds}
             handleCurrentDragEnd={view.handler}
@@ -718,7 +773,6 @@ export function DataTable({
   )
 }
 
-// ... Resto del código (ChartData, Drawer, etc.) ...
 const chartData = [
   { month: "January", desktop: 186, mobile: 80 },
   { month: "February", desktop: 305, mobile: 200 },
@@ -807,7 +861,7 @@ function TableCellViewer({ item }: { item: z.infer<typeof schema> }) {
               <Label htmlFor="header">Header</Label>
               <Input id="header" defaultValue={item.header} />
             </div>
-             <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-3">
                 <Label htmlFor="type">Type</Label>
                 <Select defaultValue={item.type}>

@@ -6,7 +6,7 @@ import { Link } from "react-router-dom"
 import { useSelector } from "react-redux"
 
 // Importamos tu imagen de Fluxus
-import fluxusLogo from "@/assets/fluxus_logo.jpg"
+import fluxusLogo from "@/assets/fluxus_logo_f.png"
 
 import { NavMain } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
@@ -46,7 +46,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const authUser = useSelector((state: any) => state.auth.user)
 
   // 2. Definimos la URL base de tu backend de Django
-  const backendUrl = "http://127.0.0.1:8000"
+  const backendUrl = "http://192.61.128.86:8000"
 
   // (Opcional) Puedes ver esto en la consola (F12) para asegurarte de que la ruta esté bien
   console.log("Ruta de Avatar final:", authUser?.avatar?.url ? `${backendUrl}${authUser.avatar.url}` : "Sin imagen");
@@ -74,7 +74,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-medium">Fluxus</span>
-                  <span className="truncate text-xs">Panel de Control</span>
+                  <span className="truncate text-xs">Administración</span>
                 </div>
               </Link>
             </SidebarMenuButton>

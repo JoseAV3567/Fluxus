@@ -24,6 +24,8 @@ import { useNavigate } from "react-router-dom"
 
 // Importamos tu imagen de Fluxus
 import fluxusLogo from "@/assets/fluxus_logo.jpg"
+import fluxusLogoF from "@/assets/fluxus_logo_f.png"
+
 
 const loginFormSchema = z.object({
   username: z.string().min(1, "El usuario es requerido"),
@@ -73,6 +75,11 @@ export function LoginForm1({
     }
   }
 
+  // Función auxiliar para prevenir el clic derecho
+  const preventContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+  };
+
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
       {/* Añadimos bg y border específicos para dark mode en la Card */}
@@ -87,11 +94,17 @@ export function LoginForm1({
                 <div className="flex justify-center mb-2">
                   <a href="/" className="flex items-center gap-2 font-medium">
                     <div className="flex size-8 items-center justify-center rounded-md overflow-hidden bg-transparent">
-                      {/* Si tu logo tiene colores y no quieres que se vea como negativo de foto, quítale el "dark:invert" */}
+                      {/* RESTRICCIONES APLICADAS AL ICONO PEQUEÑO:
+                        1. draggable="false": Evita arrastrar.
+                        2. select-none (Tailwind): Evita selección CSS.
+                        3. onContextMenu: Evita clic derecho (guardar).
+                      */}
                       <img
-                        src={fluxusLogo}
+                        src={fluxusLogoF}
                         alt="Icono Fluxus"
-                        className="h-full w-full object-cover dark:invert"
+                        className="h-full w-full object-cover dark:invert select-none"
+                        draggable="false"
+                        onContextMenu={preventContextMenu}
                       />
                     </div>
                     {/* Forzamos el color del texto para el tema oscuro */}
@@ -145,10 +158,10 @@ export function LoginForm1({
                           </a>
                         </div>
                         <FormControl>
-                          <Input 
-                            type="password" 
+                          <Input
+                            type="password"
                             className="bg-transparent dark:border-zinc-700 dark:text-white"
-                            {...field} 
+                            {...field}
                           />
                         </FormControl>
                         <FormMessage />
@@ -176,10 +189,19 @@ export function LoginForm1({
           {/* Imagen lateral */}
           {/* El contenedor ahora es sutilmente más oscuro en dark mode */}
           <div className="bg-zinc-100 dark:bg-zinc-900 relative hidden md:block border-l dark:border-zinc-800">
+            {/* RESTRICCIONES APLICADAS A LA IMAGEN LATERAL:
+              1. draggable="false": Evita arrastrar.
+              2. select-none (Tailwind): Evita selección CSS.
+              3. onContextMenu: Evita clic derecho (guardar).
+              4. pointer-events-none: (Opcional pero recomendado aquí) Hace que la imagen 
+                 no responda a clics, por lo que el usuario no puede interactuar con ella en absoluto.
+            */}
             <img
               src={fluxusLogo}
               alt="Logo Fluxus Lateral"
-              className="absolute inset-0 h-full w-full object-cover dark:brightness-[0.95] dark:invert"
+              className="absolute inset-0 h-full w-full object-cover dark:brightness-[0.95] dark:invert select-none pointer-events-none"
+              draggable="false"
+              onContextMenu={preventContextMenu}
             />
           </div>
 

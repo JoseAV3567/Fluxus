@@ -6,7 +6,7 @@ const DEBUG = true;
 // DEV        export baseUrl = 'http://127.0.0.1:8000'
 
 // DEPENDIENDO DE LA VARIABLE DEBUG EVALUAMOS SI NOS ENCONTRAMOS EN EL ENTORNO DE DESARROLLO O EL ENTORNO DE PRODUCCION
-export const baseUrl = "http://127.0.0.1:8000";
+export const baseUrl = "http://192.61.128.86:8000";
 
 const axiosBaseQuery =
   ({
