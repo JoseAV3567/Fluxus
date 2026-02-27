@@ -17,7 +17,7 @@ def generate_temperature_report_file(start_date_param, end_date_param):
         calculated_date = today - timedelta(days=15)
         first_day_of_month = today.replace(day=1)
 
-        if calculated_date < first_day_of_month:
+        if calculated_date < first_day_of_month:    
             start_date_query = first_day_of_month
         else:
             start_date_query = calculated_date
@@ -110,6 +110,7 @@ def generate_temperature_report_file(start_date_param, end_date_param):
     os.close(file_descriptor)
 
     # -*- Llamada a la función del Excel -*-
+    print(final_results)
     generate_report_excel(
         ruta_destino=temp_output_path,
         ruta_plantilla=template_path,

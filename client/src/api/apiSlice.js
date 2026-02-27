@@ -6,8 +6,7 @@ const DEBUG = true;
 // DEV        export baseUrl = 'http://127.0.0.1:8000'
 
 // DEPENDIENDO DE LA VARIABLE DEBUG EVALUAMOS SI NOS ENCONTRAMOS EN EL ENTORNO DE DESARROLLO O EL ENTORNO DE PRODUCCION
-export const baseUrl = "http://192.61.128.86:8000";
-
+export const baseUrl = "http://127.0.0.1:8000";
 const axiosBaseQuery =
   ({
     baseUrl = "",
@@ -16,7 +15,12 @@ const axiosBaseQuery =
     paramsSerializer,
     ...baseFetchOptions
   }) =>
-  async ({ url, params, method, body, headers = {} }, api, extraOptions) => {
+  // 1. Agregamos responseType aquí 👇
+  async (
+    { url, params, method, body, headers = {}, responseType },
+    api,
+    extraOptions,
+  ) => {
     try {
       const result = await axios({
         url: baseUrl + url,
@@ -25,7 +29,8 @@ const axiosBaseQuery =
         ...(body && { data: body }),
         ...(headers && { headers: prepareHeaders(headers, api) }),
 
-        responseType: "json",
+        // 2. Lo hacemos dinámico 👇
+        responseType: responseType || "json",
       });
       return { data: result.data };
     } catch (err) {
@@ -37,7 +42,6 @@ const axiosBaseQuery =
       };
     }
   };
-
 const baseQuery = axiosBaseQuery({
   baseUrl: `${baseUrl}/v1`,
   credentials: "include",

@@ -46,10 +46,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const authUser = useSelector((state: any) => state.auth.user)
 
   // 2. Definimos la URL base de tu backend de Django
-  const backendUrl = "http://192.61.128.86:8000"
-
-  // (Opcional) Puedes ver esto en la consola (F12) para asegurarte de que la ruta esté bien
-  console.log("Ruta de Avatar final:", authUser?.avatar?.url ? `${backendUrl}${authUser.avatar.url}` : "Sin imagen");
+  const backendUrl = "http://127.0.0.1:8000";
 
   // 3. Mapeamos los datos uniendo el backendUrl con el path de la imagen
   const userData = {

@@ -1,4 +1,5 @@
 from django.db import models
+from auditlog.registry import auditlog  # Importas auditlog
 
 
 class TemperatureHumidity(models.Model):
@@ -14,6 +15,9 @@ class TemperatureHumidity(models.Model):
         max_length=255, verbose_name="Instrument", db_column="instrumento"
     )
 
+    # ELIMINAS esta línea:
+    # history = HistoricalRecords()
+
     class Meta:
         db_table = "FLUXUS_CAT_TEMPERATURA_HUMEDAD"
         verbose_name = "Temperature and Humidity"
@@ -21,3 +25,7 @@ class TemperatureHumidity(models.Model):
 
     def __str__(self):
         return f"Temp: {self.temperature}°C, Humidity: {self.humidity}%, Time: {self.timestamp}"
+
+
+# Registras el modelo en la tabla global de auditlog
+auditlog.register(TemperatureHumidity)

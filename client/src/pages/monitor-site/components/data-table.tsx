@@ -33,7 +33,6 @@ import {
   GripVertical,
   Columns2,
   Loader,
-  // Plus,
   Calendar,
   Download,
   Info,
@@ -54,7 +53,6 @@ import {
   type VisibilityState,
 } from "@tanstack/react-table"
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts"
-// import { toast } from "sonner"
 import { z } from "zod"
 
 import { schema } from "../schemas/task-schema"
@@ -107,11 +105,8 @@ import {
 import {
   Tabs,
   TabsContent,
-  // TabsList,
-  // TabsTrigger,
 } from "@/components/ui/tabs"
 
-// --- IMPORTAMOS EL POPOVER ---
 import {
   Popover,
   PopoverContent,
@@ -459,6 +454,8 @@ interface DataTableProps {
   startDate?: string
   endDate?: string
   onDateChange?: (start: string, end: string) => void
+  onDownloadExcel?: () => void
+  isDownloading?: boolean
 }
 
 export function DataTable({
@@ -475,6 +472,8 @@ export function DataTable({
   startDate = "",
   endDate = "",
   onDateChange,
+  onDownloadExcel,
+  isDownloading = false,
 }: DataTableProps) {
 
   const titles = {
@@ -621,17 +620,13 @@ export function DataTable({
   const currentViewConfig = tabConfig.find(t => t.id === activeTab) || tabConfig[0]
   const currentTable = currentViewConfig.tableInstance
 
-  // --- LÓGICA PARA VERIFICAR LOS 16 DÍAS (CORREGIDA) ---
   const isDownloadEnabled = React.useMemo(() => {
     if (!startDate || !endDate) return false;
 
     const start = new Date(startDate);
     const end = new Date(endDate);
 
-    // Calculamos la diferencia de tiempo en milisegundos
     const diffInTime = end.getTime() - start.getTime();
-
-    // Convertimos a días, redondeamos y sumamos 1 para que el conteo sea inclusivo
     const diffInDays = Math.round(diffInTime / (1000 * 3600 * 24)) + 1;
 
     return diffInDays >= 16;
@@ -654,11 +649,20 @@ export function DataTable({
               variant="outline"
               size="sm"
               className="cursor-pointer"
-              disabled={!isDownloadEnabled}
+              disabled={!isDownloadEnabled || isDownloading}
+              onClick={onDownloadExcel}
             >
-              <Download className="mr-2 size-4" />
-              <span className="hidden lg:inline">Descargar Excel</span>
-              <span className="lg:hidden">Excel</span>
+              {isDownloading ? (
+                <Loader className="mr-2 size-4 animate-spin" />
+              ) : (
+                <Download className="mr-2 size-4" />
+              )}
+              <span className="hidden lg:inline">
+                {isDownloading ? "Descargando..." : "Descargar Excel"}
+              </span>
+              <span className="lg:hidden">
+                {isDownloading ? "..." : "Excel"}
+              </span>
             </Button>
 
             <Popover>

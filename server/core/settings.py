@@ -16,11 +16,15 @@ ALLOWED_HOSTS = ["*"]
 
 ROOT_URLCONF = "core.urls"
 WSGI_APPLICATION = "core.wsgi.application"
+CORS_ALLOW_ALL_ORIGINS = True
+# AÑADE ESTA LÍNEA PARA PERMITIR DESCARGAS CORRECTAS:
+CORS_EXPOSE_HEADERS = ["Content-Disposition"]
 
 # -*- Apps & Middleware -*-
 INSTALLED_APPS = [
     # Unfold Admin
     "unfold",
+    "auditlog",
     "unfold.contrib.filters",
     # Django Base
     "django.contrib.admin",
@@ -38,6 +42,7 @@ INSTALLED_APPS = [
     "apps.api.users",
     "apps.api.base",
     "apps.api.monitoring",
+    "simple_history",
 ]
 
 MIDDLEWARE = [
@@ -49,6 +54,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "simple_history.middleware.HistoryRequestMiddleware",
+    "auditlog.middleware.AuditlogMiddleware",
 ]
 
 # -*- CORS Settings (Permite peticiones de cualquier computadora/frontend) -*-
@@ -254,6 +261,18 @@ UNFOLD = {
                         "icon": "lock",
                         "link": reverse_lazy("admin:users_permiso_changelist"),
                     },
+                    {
+                        "title": _("Log de Auditoría"),
+                        "icon": "history_edu",  # O el icono que prefieras (ej: "list_alt")
+                        "link": reverse_lazy("admin:auditlog_logentry_changelist"),
+                    },
+                    # {
+                    #     "title": _("Historial Temp/Hum"),
+                    #     "icon": "history",
+                    #     "link": reverse_lazy(
+                    #         "admin:monitoring_historicaltemperaturehumidity_changelist"
+                    #     ),
+                    # },
                 ],
             },
         ],

@@ -1,5 +1,6 @@
 from django.db import models
 from apps.api.base.choices import *
+from simple_history.models import HistoricalRecords
 
 
 class Status(models.Model):
@@ -14,6 +15,7 @@ class Status(models.Model):
         verbose_name="tipo_estatus",
         db_column="tipo_estatus",
     )
+    history = HistoricalRecords()
 
     class Meta:
         db_table = "FLUXUS_CAT_ESTATUS"

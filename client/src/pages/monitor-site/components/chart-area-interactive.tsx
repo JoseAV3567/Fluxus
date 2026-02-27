@@ -24,17 +24,16 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
+// ¡AQUÍ ESTÁ EL CAMBIO PRINCIPAL!
+// Cambiamos los 'labels' para que muestren Temperatura y Humedad en lugar de Desktop/Mobile
 const chartConfig = {
-  visitors: {
-    label: "Visitors",
-  },
   desktop: {
-    label: "Desktop",
+    label: "Temperatura (°C)",
     color: "var(--primary)",
   },
   mobile: {
-    label: "Mobile",
-    color: "var(--primary)",
+    label: "Humedad (%)",
+    color: "var(--primary)", 
   },
 } satisfies ChartConfig
 
@@ -45,6 +44,7 @@ interface ChartAreaInteractiveProps {
     mobile: number
   }[]
   isLoading?: boolean
+  title?: string
 }
 
 // Tipos de filtro
@@ -87,9 +87,6 @@ export function ChartAreaInteractive({ data, isLoading = false, title = "Estadí
       setSelectedYear(firstDate.getFullYear().toString())
       setSelectedMonth(firstDate.getMonth().toString())
 
-      // Opcional: Calcular trimestre inicial si fuera necesario
-      // const q = Math.floor(firstDate.getMonth() / 3) + 1
-      // setSelectedQuarter(q.toString())
     } else if (!data || data.length === 0) {
       // Fallback si no hay datos: Fecha actual
       const now = new Date()
@@ -145,9 +142,6 @@ export function ChartAreaInteractive({ data, isLoading = false, title = "Estadí
   }, [data, filterType, selectedYear, selectedMonth, selectedQuarter, selectedQuincena])
 
 
-  // Helpers para nombres
-  const monthNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"]
-
   return (
     <Card>
       <CardHeader>
@@ -155,81 +149,12 @@ export function ChartAreaInteractive({ data, isLoading = false, title = "Estadí
           <div>
             <CardTitle>{title}</CardTitle>
             <CardDescription>
-              {/* Descripción dinámica según selección */}
               Mostrando datos por {filterType}
             </CardDescription>
           </div>
 
-          {/* Controles de Filtros - Se apilan en móvil, en línea en desktop */}
           <div className="flex flex-wrap gap-2">
-
-            {/* 1. Selector de Año (Siempre visible) */}
-            {/* <Select value={selectedYear} onValueChange={setSelectedYear}>
-              <SelectTrigger className="w-[100px]">
-                <SelectValue placeholder="Año" />
-              </SelectTrigger>
-              <SelectContent>
-                {availableYears.map((year) => (
-                  <SelectItem key={year} value={year}>{year}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select> */}
-
-            {/* 2. Selector de Tipo de Filtro */}
-            {/* <Select value={filterType} onValueChange={(val: FilterType) => setFilterType(val)}>
-              <SelectTrigger className="w-[130px]">
-                <SelectValue placeholder="Filtro" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="quincena">Quincena (16d)</SelectItem>
-                <SelectItem value="mes">Mensual</SelectItem>
-                <SelectItem value="trimestre">Trimestral</SelectItem>
-              </SelectContent>
-            </Select> */}
-
-            {/* 3. Controles Contextuales */}
-
-            {/* Si es MES o QUINCENA: Mostrar selector de Mes
-            {(filterType === "mes" || filterType === "quincena") && (
-              <Select value={selectedMonth} onValueChange={setSelectedMonth}>
-                <SelectTrigger className="w-[140px]">
-                  <SelectValue placeholder="Mes" />
-                </SelectTrigger>
-                <SelectContent>
-                  {monthNames.map((m, i) => (
-                    <SelectItem key={i} value={i.toString()}>{m}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )} */}
-
-            {/* Si es QUINCENA: Mostrar selector de 1ra/2da quincena */}
-            {/* {filterType === "quincena" && (
-              <Select value={selectedQuincena} onValueChange={setSelectedQuincena}>
-                <SelectTrigger className="w-[140px]">
-                  <SelectValue placeholder="Periodo" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="1">1ª (Día 1-15)</SelectItem>
-                  <SelectItem value="2">2ª (Día 16-Fin)</SelectItem>
-                </SelectContent>
-              </Select>
-            )} */}
-
-            {/* Si es TRIMESTRE: Mostrar Q1-Q4
-            {filterType === "trimestre" && (
-              <Select value={selectedQuarter} onValueChange={setSelectedQuarter}>
-                <SelectTrigger className="w-[120px]">
-                  <SelectValue placeholder="Trimestre" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="1">Q1 (Ene-Mar)</SelectItem>
-                  <SelectItem value="2">Q2 (Abr-Jun)</SelectItem>
-                  <SelectItem value="3">Q3 (Jul-Sep)</SelectItem>
-                  <SelectItem value="4">Q4 (Oct-Dic)</SelectItem>
-                </SelectContent>
-              </Select>
-            )} */}
+            {/* Aquí irían tus controles comentados */}
           </div>
         </div>
       </CardHeader>
