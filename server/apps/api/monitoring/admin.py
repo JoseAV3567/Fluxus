@@ -13,7 +13,7 @@ class TemperatureHumidityAdmin(ModelAdmin):
         "locations",
         "instruments",
     )
-    list_filter = ("temperature", "humidity", "locations")
+    list_filter = ("instruments", "locations")
     search_fields = ("locations",)
     list_display_links = ("id", "temperature", "humidity", "locations", "instruments")
 
