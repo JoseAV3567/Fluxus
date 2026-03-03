@@ -2,4 +2,6 @@ from django.apps import AppConfig
 
 
 class AudittrailConfig(AppConfig):
-    name = 'audittrail'
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "apps.api.audittrail"
+    label = "audittrail"

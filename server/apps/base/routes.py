@@ -1,5 +1,5 @@
 from rest_framework.routers import DefaultRouter
-from apps.api.base.controllers.status import *
+from apps.base.controllers.status import *
 
 router = DefaultRouter()
 

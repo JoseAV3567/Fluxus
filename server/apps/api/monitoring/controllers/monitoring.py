@@ -11,16 +11,18 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from drf_spectacular.utils import extend_schema
 
-from apps.api.base.viewsets import GenericViewSet
+from apps.base.viewsets import GenericViewSet
 from apps.api.monitoring.models import *
 from apps.api.monitoring.serializers import *
 from apps.api.monitoring.utils import *
+from apps.api.monitoring.filters import *
 
 
 # -*- Controlador de la tabla de temperatura y humedad -*-
 @extend_schema(tags=["Temperature and Humidity"])
 class TemperatureHumidityController(GenericViewSet):
     model = TemperatureHumidity
+    filterset_class = TemperatureHumidityFilter
     search_fields = ["temperature", "humidity", "locations", "instruments"]
     serializers = {
         "default": TemperatureHumiditySerializer,
@@ -72,17 +74,16 @@ class TemperatureHumidityController(GenericViewSet):
 
             return datos_transformados
 
-        queryset = self.filter_queryset(self.get_queryset())
+        queryset = self.filter_queryset(self.get_queryset()).order_by("-timestamp")
+
         page = self.paginate_queryset(queryset)
 
         if page is not None:
             serializer = self.get_serializer(page, many=True)
-            # 3. Transformamos los datos paginados
             datos_transformados = aplicar_encabezados(serializer.data)
             return self.get_paginated_response(datos_transformados)
 
         serializer = self.get_serializer(queryset, many=True)
-        # 4. Transformamos los datos sin paginar
         datos_transformados = aplicar_encabezados(serializer.data)
         return Response(datos_transformados)
 

@@ -1,5 +1,5 @@
 from django.db import models
-from auditlog.registry import auditlog  # Importas auditlog
+from unfold.paginator import InfinitePaginator
 
 
 class TemperatureHumidity(models.Model):
@@ -14,9 +14,8 @@ class TemperatureHumidity(models.Model):
     instruments = models.CharField(
         max_length=255, verbose_name="Instrument", db_column="instrumento"
     )
-
-    # ELIMINAS esta línea:
-    # history = HistoricalRecords()
+    paginator = InfinitePaginator
+    show_full_result_count = True
 
     class Meta:
         db_table = "FLUXUS_CAT_TEMPERATURA_HUMEDAD"
@@ -25,7 +24,3 @@ class TemperatureHumidity(models.Model):
 
     def __str__(self):
         return f"Temp: {self.temperature}°C, Humidity: {self.humidity}%, Time: {self.timestamp}"
-
-
-# Registras el modelo en la tabla global de auditlog
-auditlog.register(TemperatureHumidity)

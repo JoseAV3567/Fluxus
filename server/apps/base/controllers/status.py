@@ -2,9 +2,9 @@
 from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema, extend_schema_view
 
-from apps.api.base.viewsets import GenericViewSet
-from apps.api.base.models import Status
-from apps.api.base.serializers import StatusSerializer
+from apps.base.viewsets import GenericViewSet
+from apps.base.models import Status
+from apps.base.serializers import StatusSerializer
 
 
 @extend_schema(tags=["Status"])

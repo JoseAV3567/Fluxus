@@ -21,9 +21,8 @@ urlpatterns = [
     path("i18n/", include("django.conf.urls.i18n")),
     path("admin/", admin.site.urls),
     path(r"v1/", include("apps.api.users.routes")),
-    path(r"v1/", include("apps.api.base.routes")),
+    path(r"v1/", include("apps.base.routes")),
     path(r"v1/", include("apps.api.monitoring.routes")),
-
     # --- DOCUMENTACIÓN SWAGGER ---
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(

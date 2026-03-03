@@ -1,10 +1,11 @@
-import os
 from pathlib import Path
-from decouple import config, Csv
+from decouple import config
 from django.templatetags.static import static
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 from datetime import timedelta
+from django.conf import settings
+from django.conf.urls.static import static
 
 # -*- Core Settings -*-
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -20,30 +21,43 @@ CORS_ALLOW_ALL_ORIGINS = True
 # AÑADE ESTA LÍNEA PARA PERMITIR DESCARGAS CORRECTAS:
 CORS_EXPOSE_HEADERS = ["Content-Disposition"]
 
+CRISPY_TEMPLATE_PACK = "unfold_crispy"
+
+CRISPY_ALLOWED_TEMPLATE_PACKS = ["unfold_crispy"]
+
 # -*- Apps & Middleware -*-
-INSTALLED_APPS = [
-    # Unfold Admin
-    "unfold",
-    "auditlog",
-    "unfold.contrib.filters",
-    # Django Base
+
+DJANGO_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    # Third-Party Apps
+]
+
+THIRD_APPS = [
+    "unfold",
+    "unfold.contrib.filters",
+    "auditlog",
+    "crispy_forms",
+    "simple_history",
     "corsheaders",
+    "django_filters",
     "rest_framework",
     "rest_framework_simplejwt",
     "drf_spectacular",
-    # Local Apps
-    "apps.api.users",
-    "apps.api.base",
-    "apps.api.monitoring",
-    "simple_history",
 ]
+
+LOCAL_APPS = [
+    "apps.api.users",
+    "apps.base",
+    "apps.api.monitoring",
+    "apps.api.audittrail",
+]
+
+
+INSTALLED_APPS = THIRD_APPS + DJANGO_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -142,11 +156,20 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"  # <--- CORREGIDO AQUÍ (Consistente con pathlib)
 
 # -*- Django Rest Framework & JWT -*-
+# -*- Django Rest Framework & JWT -*-
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": (
+    "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework_simplejwt.authentication.JWTAuthentication",
-    ),
-    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
+    ],
+    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.AllowAny",),
+    "DEFAULT_PAGINATION_CLASS": "apps.base.paginations.CustomPageNumberPagination",
+    "PAGE_SIZE": 20,
+    "DEFAULT_FILTER_BACKENDS": [
+        "django_filters.rest_framework.DjangoFilterBackend",
+        "rest_framework.filters.SearchFilter",
+        "rest_framework.filters.OrderingFilter",
+    ],
+    # 👇 AÑADE ESTA LÍNEA PARA ARREGLAR EL ERROR 👇
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 
@@ -161,20 +184,36 @@ SPECTACULAR_SETTINGS = {
 
 # -*- Unfold Admin Settings -*-
 UNFOLD = {
-    "SITE_TITLE": "Custom Admin Title",
-    "SITE_HEADER": "Fluxus Admin",
+    "SITE_TITLE": "Fluxus - Panel de Administración",
+    "SITE_HEADER": "Fluxus",
     "SITE_SUBHEADER": "Panel de Control",
+    # "SITE_DROPDOWN": [
+    #     {
+    #         "icon": "diamond",
+    #         "title": _("Fluxus Cliente"),
+    #         "link": "https://example.com",
+    #     },
+    #     # ...
+    # ],
     "SITE_URL": "/",
     "SITE_SYMBOL": "speed",
     "SITE_ICON": {
-        "light": lambda request: "https://tu-url.com/avatar.png",
-        "dark": lambda request: "https://tu-url.com/avatar.png",
+        "light": lambda request: f"{settings.MEDIA_URL}logo/fluxus_logo_f.png",
+        "dark": lambda request: f"{settings.MEDIA_URL}logo/fluxus_logo_f.png",
     },
     "SITE_LOGO": {
-        "light": lambda request: static("logo.png"),
-        "dark": lambda request: static("logo.png"),
+        "light": lambda request: f"{settings.MEDIA_URL}logo/fluxus_logo_f.png",
+        "dark": lambda request: f"{settings.MEDIA_URL}logo/fluxus_logo_f.png",
     },
-    "SHOW_HISTORY": True,
+    "SITE_FAVICONS": [
+        {
+            "rel": "icon",
+            "sizes": "32x32",
+            "type": "image/png",
+            "href": lambda request: f"{settings.MEDIA_URL}logo/fluxus_logo_f.png",
+        },
+    ],
+    "SHOW_HISTORY": False,
     "SHOW_VIEW_ON_SITE": True,
     "COLORS": {
         "primary": {
@@ -262,8 +301,8 @@ UNFOLD = {
                         "link": reverse_lazy("admin:users_permiso_changelist"),
                     },
                     {
-                        "title": _("Log de Auditoría"),
-                        "icon": "history_edu",  # O el icono que prefieras (ej: "list_alt")
+                        "title": "Log de Auditoría",
+                        "icon": "history_edu",
                         "link": reverse_lazy("admin:auditlog_logentry_changelist"),
                     },
                     # {
