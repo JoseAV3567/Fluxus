@@ -2,21 +2,30 @@ import { apiSliceWithRefresh } from "../api/apiSlice";
 
 export const MonitoringApiSlice = apiSliceWithRefresh.injectEndpoints({
   endpoints: (builder) => ({
-    // getAspirantNotificationsByUser: builder.query({
-    // 	query: id => ({
-    // 		url: `/aspirants/results/search-notifications-pass-exam/${id}/`,
-    // 		method: 'GET',
-    // 	}),
-    // }),
     getHumidityTemperature: builder.query({
       query: (params) => ({
-        url: "/humidity-temperature",
+        url: "/humidity-temperature/",
         params,
+      }),
+    }),
+
+    getExcelReportByDate: builder.query({
+      query: (params) => ({
+        url: "/humidity-temperature/download-report-by-date/",
+        params,
+        method: "GET",
+        responseType: "blob", // <--- AHORA SÍ LO VA A RESPETAR
       }),
     }),
   }),
 });
 
 export const monitoringApi = MonitoringApiSlice.endpoints;
+
+// Exportamos los hooks generados por RTK Query (incluyendo el Lazy Query)
+export const {
+  useGetHumidityTemperatureQuery,
+  useLazyGetExcelReportByDateQuery,
+} = MonitoringApiSlice;
 
 export default MonitoringApiSlice;

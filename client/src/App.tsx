@@ -9,13 +9,13 @@ import { initGTM } from '@/utils/analytics'
 import { Provider } from 'react-redux'
 import { store, persistor } from '@/app/store' // <-- IMPORTANTE: Ajusta esta ruta hacia donde tengas tu store.ts o store.js
 // import.meta.env.VITE_BASENAME ||
-const basename =  ''
+const basename = ''
 
 function App() {
   // Initialize GTM on app load
   useEffect(() => {
     initGTM();
-  }, []); 
+  }, []);
 
   return (
     // 2. Envuelves todo el contenido con el Provider y le pasas el store
@@ -25,7 +25,7 @@ function App() {
           <SidebarConfigProvider>
             <Router basename={basename}>
               <AppRouter />
-            </Router>xº
+            </Router>
           </SidebarConfigProvider>
         </ThemeProvider>
       </div>

@@ -33,7 +33,11 @@ import {
   GripVertical,
   Columns2,
   Loader,
-  Plus,
+  Calendar,
+  Download,
+  Info,
+  Clock,
+  X,
 } from "lucide-react"
 import {
   type ColumnDef,
@@ -49,9 +53,10 @@ import {
   type SortingState,
   useReactTable,
   type VisibilityState,
+  type OnChangeFn,
+  type PaginationState,
 } from "@tanstack/react-table"
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts"
-import { toast } from "sonner"
 import { z } from "zod"
 
 import { schema } from "../schemas/task-schema"
@@ -104,9 +109,13 @@ import {
 import {
   Tabs,
   TabsContent,
-  TabsList,
-  TabsTrigger,
 } from "@/components/ui/tabs"
+
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 
 // --- COMPONENTES AUXILIARES ---
 
@@ -267,8 +276,7 @@ function DraggableRow({ row }: { row: Row<any> }) {
   )
 }
 
-// --- SUB-COMPONENTE TABLE CONTENT (EXTRAÍDO) ---
-// Al estar fuera, React no lo desmonta en cada render
+// --- SUB-COMPONENTE TABLE CONTENT ---
 interface TableContentProps {
   currentTable: ReturnType<typeof useReactTable<any>>
   currentDataIds: UniqueIdentifier[]
@@ -278,18 +286,17 @@ interface TableContentProps {
   enableSelection: boolean
 }
 
-function TableContent({ 
-  currentTable, 
-  currentDataIds, 
+function TableContent({
+  currentTable,
+  currentDataIds,
   handleCurrentDragEnd,
   sensors,
   sortableId,
   enableSelection
 }: TableContentProps) {
-  
-  // Función auxiliar para prevenir saltos al hacer click
+
   const handlePageChange = (e: React.MouseEvent, action: () => void) => {
-    e.preventDefault(); // Previene comportamiento nativo
+    e.preventDefault();
     action();
   };
 
@@ -312,9 +319,9 @@ function TableContent({
                       {header.isPlaceholder
                         ? null
                         : flexRender(
-                            header.column.columnDef.header,
-                            header.getContext()
-                          )}
+                          header.column.columnDef.header,
+                          header.getContext()
+                        )}
                     </TableHead>
                   ))}
                 </TableRow>
@@ -346,14 +353,14 @@ function TableContent({
       </div>
       <div className="flex items-center justify-between px-4">
         {enableSelection ? (
-           <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
-             {currentTable.getFilteredSelectedRowModel().rows.length} of{" "}
-             {currentTable.getFilteredRowModel().rows.length} row(s) selected.
-           </div>
+          <div className="text-muted-foreground hidden flex-1 text-sm lg:flex">
+            {currentTable.getFilteredSelectedRowModel().rows.length} of{" "}
+            {currentTable.getFilteredRowModel().rows.length} row(s) selected.
+          </div>
         ) : (
-          <div className="flex-1" /> 
+          <div className="flex-1" />
         )}
-       
+
         <div className="flex w-full items-center gap-8 lg:w-fit">
           <div className="hidden items-center gap-2 lg:flex">
             <Label htmlFor="rows-per-page" className="text-sm font-medium">
@@ -430,8 +437,6 @@ function TableContent({
   )
 }
 
-// --- INTERFAZ PRINCIPAL ---
-
 type ViewType = "outline" | "past-performance" | "key-personnel" | "focus-documents"
 
 interface DataTableProps {
@@ -448,9 +453,21 @@ interface DataTableProps {
   }
   enableSelection?: boolean
   enableActions?: boolean
-  // NUEVA PROP
   enableAddSection?: boolean
   storageKey?: string
+  startDate?: string
+  endDate?: string
+  timeBlock?: string
+  onDateChange?: (start: string, end: string) => void
+  onTimeBlockChange?: (block: string) => void
+  onDownloadExcel?: () => void
+  isDownloading?: boolean
+  
+  // NUEVAS PROPS PARA PAGINACIÓN DEL SERVIDOR
+  pageCount?: number;
+  pagination?: PaginationState;
+  onPaginationChange?: OnChangeFn<PaginationState>;
+  manualPagination?: boolean;
 }
 
 export function DataTable({
@@ -462,10 +479,23 @@ export function DataTable({
   viewTitles = {},
   enableSelection = true,
   enableActions = true,
-  enableAddSection = true, // Por defecto true
+  enableAddSection = true,
   storageKey = "data-table-visibility",
-}: DataTableProps) {
+  startDate = "",
+  endDate = "",
+  timeBlock = "",
+  onDateChange,
+  onTimeBlockChange,
+  onDownloadExcel,
+  isDownloading = false,
   
+  // VALORES POR DEFECTO PARA PAGINACIÓN
+  pageCount = -1,
+  pagination,
+  onPaginationChange,
+  manualPagination = false,
+}: DataTableProps) {
+
   const titles = {
     outline: viewTitles.outline || "Outline",
     pastPerformance: viewTitles.pastPerformance || "Past Performance",
@@ -481,12 +511,17 @@ export function DataTable({
   const [rowSelection, setRowSelection] = React.useState({})
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
   const [sorting, setSorting] = React.useState<SortingState>([])
-  const [pagination, setPagination] = React.useState({
+  
+  // PAGINACIÓN INTERNA (por si se usa la tabla sin control externo)
+  const [internalPagination, setInternalPagination] = React.useState({
     pageIndex: 0,
     pageSize: 10,
   })
 
-  // Persistencia de columnas
+  // Usamos la externa si existe, si no la interna
+  const currentPagination = pagination ?? internalPagination
+  const handlePaginationChange = onPaginationChange ?? setInternalPagination
+
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>(() => {
     if (typeof window !== "undefined") {
       try {
@@ -500,13 +535,17 @@ export function DataTable({
   })
 
   React.useEffect(() => {
+    setData(initialData)
+  }, [initialData])
+
+  React.useEffect(() => {
     if (typeof window !== "undefined") {
       localStorage.setItem(storageKey, JSON.stringify(columnVisibility))
     }
   }, [columnVisibility, storageKey])
 
   const [activeTab, setActiveTab] = React.useState<string>(defaultView)
-  
+
   const sortableId = React.useId()
   const sensors = useSensors(
     useSensor(MouseSensor, {}),
@@ -539,8 +578,8 @@ export function DataTable({
       return {
         accessorKey: key,
         header: key.replace(/([A-Z])/g, ' $1').replace(/^./, (str) => str.toUpperCase()),
-        cell: renderFn 
-          ? renderFn 
+        cell: renderFn
+          ? renderFn
           : ({ row }: any) => <div>{row.getValue(key)}</div>,
         enableHiding: true,
       }
@@ -559,15 +598,21 @@ export function DataTable({
   const keyPersonnelIds = React.useMemo<UniqueIdentifier[]>(() => keyPersonnel?.map(({ id }) => id) || [], [keyPersonnel])
   const focusDocumentsIds = React.useMemo<UniqueIdentifier[]>(() => focusDocuments?.map(({ id }) => id) || [], [focusDocuments])
 
+  // CONFIGURACIÓN DE LA TABLA
   const baseTableConfig = {
-    state: { sorting, columnVisibility, rowSelection, columnFilters, pagination },
-    getRowId: (row: any) => row.id.toString(),
+    state: { sorting, columnVisibility, rowSelection, columnFilters, pagination: currentPagination },
+    
+    // Server-side props
+    manualPagination: manualPagination,
+    pageCount: pageCount,
+    onPaginationChange: handlePaginationChange,
+    
+    getRowId: (row: any) => row.id?.toString() || Math.random().toString(),
     enableRowSelection: enableSelection,
     onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
-    onPaginationChange: setPagination,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
@@ -576,7 +621,7 @@ export function DataTable({
     getFacetedUniqueValues: getFacetedUniqueValues(),
   }
 
-  const table = useReactTable({ ...baseTableConfig, data, columns });
+  const table = useReactTable({ ...baseTableConfig, data: data, columns });
   const pastPerformanceTable = useReactTable({ ...baseTableConfig, data: pastPerformance, columns: pastPerformanceColumns });
   const keyPersonnelTable = useReactTable({ ...baseTableConfig, data: keyPersonnel, columns: keyPersonnelColumns });
   const focusDocumentsTable = useReactTable({ ...baseTableConfig, data: focusDocuments, columns: focusDocumentsColumns });
@@ -600,81 +645,211 @@ export function DataTable({
       dataIds: dataIds,
       handler: createDragHandler(dataIds, setData),
       count: data.length,
-      hasData: data.length > 0 
+      hasData: data.length > 0
     },
-    {
-      id: "past-performance",
-      label: titles.pastPerformance,
-      tableInstance: pastPerformanceTable,
-      dataIds: pastPerformanceIds,
-      handler: createDragHandler(pastPerformanceIds, setPastPerformance),
-      count: pastPerformance.length,
-      hasData: pastPerformance.length > 0
-    },
-    {
-      id: "key-personnel",
-      label: titles.keyPersonnel,
-      tableInstance: keyPersonnelTable,
-      dataIds: keyPersonnelIds,
-      handler: createDragHandler(keyPersonnelIds, setKeyPersonnel),
-      count: keyPersonnel.length,
-      hasData: keyPersonnel.length > 0
-    },
-    {
-      id: "focus-documents",
-      label: titles.focusDocuments,
-      tableInstance: focusDocumentsTable,
-      dataIds: focusDocumentsIds,
-      handler: createDragHandler(focusDocumentsIds, setFocusDocuments),
-      count: focusDocuments.length,
-      hasData: focusDocuments.length > 0
-    }
   ]
 
   const currentViewConfig = tabConfig.find(t => t.id === activeTab) || tabConfig[0]
   const currentTable = currentViewConfig.tableInstance
-  const viewsWithData = tabConfig.filter(t => t.hasData)
-  const showTabs = viewsWithData.length > 1
+
+  const isDownloadEnabled = React.useMemo(() => {
+    if (!startDate || !endDate) return false;
+
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+
+    const diffInTime = end.getTime() - start.getTime();
+    const diffInDays = Math.round(diffInTime / (1000 * 3600 * 24)) + 1;
+
+    return diffInDays >= 16;
+  }, [startDate, endDate]);
+
+  const formatBlockName = (block: string) => {
+    if (!block) return "";
+    return block.charAt(0).toUpperCase() + block.slice(1);
+  };
 
   return (
     <Tabs
       defaultValue={defaultView}
       value={activeTab}
       onValueChange={setActiveTab}
-      className="w-full flex-col justify-start gap-6"
+      className="w-full flex-col justify-start gap-6 mt-4"
     >
       <div className="flex items-center justify-between px-4 lg:px-6 flex-wrap gap-3">
-        <div className={showTabs ? "contents" : "hidden"}>
-          <Label htmlFor="view-selector" className="sr-only">View</Label>
-          <Select value={activeTab} onValueChange={setActiveTab}>
-            <SelectTrigger className="flex w-fit sm:hidden cursor-pointer" size="sm" id="view-selector">
-              <SelectValue placeholder="Select a view" />
-            </SelectTrigger>
-            <SelectContent>
-              {tabConfig.map((view) => (view.hasData) && (
-                <SelectItem key={view.id} value={view.id}>{view.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
 
-          <TabsList className="**:data-[slot=badge]:bg-muted-foreground/30 hidden **:data-[slot=badge]:size-5 **:data-[slot=badge]:rounded-full **:data-[slot=badge]:px-1 sm:flex">
-             {tabConfig.map((view) => view.hasData && (
-               <TabsTrigger key={view.id} value={view.id} className="cursor-pointer">
-                 {view.label} 
-                 {view.id !== 'outline' && <Badge variant="secondary" className="ml-2">{view.count}</Badge>}
-               </TabsTrigger>
-             ))}
-          </TabsList>
-        </div>
+        <div className="flex items-center gap-2 ml-auto flex-wrap">
 
-        <div className="flex items-center gap-2 ml-auto">
+          {/* --- GRUPO: BOTÓN DESCARGAR EXCEL Y POPOVER DE INFORMACIÓN --- */}
+          <div className="flex items-center gap-1">
+            <Button
+              variant="outline"
+              size="sm"
+              className="cursor-pointer"
+              disabled={!isDownloadEnabled || isDownloading}
+              onClick={onDownloadExcel}
+            >
+              {isDownloading ? (
+                <Loader className="mr-2 size-4 animate-spin" />
+              ) : (
+                <Download className="mr-2 size-4" />
+              )}
+              <span className="hidden lg:inline">
+                {isDownloading ? "Descargando..." : "Descargar Excel"}
+              </span>
+              <span className="lg:hidden">
+                {isDownloading ? "..." : "Excel"}
+              </span>
+            </Button>
+
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-blue-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/50 cursor-pointer"
+                >
+                  <Info className="size-4" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-64 text-sm font-medium">
+                Debes seleccionar un rango de fechas de <strong className="text-blue-600 dark:text-blue-400">al menos 16 días</strong> para habilitar la descarga del reporte.
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          {/* --- FILTRO DE FECHA INICIO (Un solo clic) --- */}
+          <div className="flex items-center gap-1">
+            <div className="relative">
+              <Button
+                variant="outline"
+                size="sm"
+                className="cursor-pointer"
+                onClick={(e) => {
+                  const input = e.currentTarget.nextElementSibling as HTMLInputElement;
+                  if (input && typeof input.showPicker === 'function') {
+                    try { input.showPicker(); } catch(err) {}
+                  } else if (input) {
+                    input.focus();
+                  }
+                }}
+              >
+                <Calendar className="mr-2 size-4" />
+                <span className="hidden lg:inline">
+                  {startDate ? `Inicio: ${startDate}` : "Fecha Inicio"}
+                </span>
+                <span className="lg:hidden">Inicio</span>
+              </Button>
+              <input
+                type="date"
+                className="absolute left-0 top-0 h-0 w-0 opacity-0 pointer-events-none"
+                value={startDate}
+                onChange={(e) => onDateChange?.(e.target.value, endDate || "")}
+              />
+            </div>
+            {startDate && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => onDateChange?.("", endDate || "")}
+                className="h-8 w-8 text-muted-foreground hover:text-destructive cursor-pointer"
+                title="Limpiar Inicio"
+              >
+                <X className="size-4" />
+              </Button>
+            )}
+          </div>
+
+          {/* --- FILTRO DE FECHA FIN (Un solo clic) --- */}
+          <div className="flex items-center gap-1">
+            <div className="relative">
+              <Button
+                variant="outline"
+                size="sm"
+                className="cursor-pointer"
+                onClick={(e) => {
+                  const input = e.currentTarget.nextElementSibling as HTMLInputElement;
+                  if (input && typeof input.showPicker === 'function') {
+                    try { input.showPicker(); } catch(err) {}
+                  } else if (input) {
+                    input.focus();
+                  }
+                }}
+              >
+                <Calendar className="mr-2 size-4" />
+                <span className="hidden lg:inline">
+                  {endDate ? `Fin: ${endDate}` : "Fecha Fin"}
+                </span>
+                <span className="lg:hidden">Fin</span>
+              </Button>
+              <input
+                type="date"
+                className="absolute left-0 top-0 h-0 w-0 opacity-0 pointer-events-none"
+                value={endDate}
+                onChange={(e) => onDateChange?.(startDate || "", e.target.value)}
+              />
+            </div>
+            {endDate && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => onDateChange?.(startDate || "", "")}
+                className="h-8 w-8 text-muted-foreground hover:text-destructive cursor-pointer"
+                title="Limpiar Fin"
+              >
+                <X className="size-4" />
+              </Button>
+            )}
+          </div>
+
+          {/* --- FILTRO DE BLOQUE HORARIO (Un solo clic) --- */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="cursor-pointer">
-                <Columns2 />
-                <span className="hidden lg:inline">Customize Columns</span>
-                <span className="lg:hidden">Columns</span>
-                <ChevronDown />
+                <Clock className="mr-2 size-4" />
+                <span className="hidden lg:inline">
+                  {timeBlock ? `Bloque: ${formatBlockName(timeBlock)}` : "Bloque Horario"}
+                </span>
+                <span className="lg:hidden">Bloque</span>
+                <ChevronDown className="ml-2 size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem onClick={() => onTimeBlockChange?.("mañana")} className="cursor-pointer">
+                Mañana
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onTimeBlockChange?.("mediodia")} className="cursor-pointer">
+                Mediodía
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onTimeBlockChange?.("tarde")} className="cursor-pointer">
+                Tarde
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onTimeBlockChange?.("todos")} className="cursor-pointer">
+                Todos los bloques
+              </DropdownMenuItem>
+              
+              {timeBlock && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem 
+                    onClick={() => onTimeBlockChange?.("")} 
+                    className="cursor-pointer text-muted-foreground justify-center focus:text-destructive"
+                  >
+                    Limpiar filtro
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {/* --- COLUMNAS (EXISTENTE) --- */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="cursor-pointer">
+                <Columns2 className="mr-2 size-4" />
+                <span className="hidden lg:inline">Columnas</span>
+                <span className="lg:hidden">Cols</span>
+                <ChevronDown className="ml-2 size-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
@@ -682,7 +857,7 @@ export function DataTable({
                 .map((column) => (
                   <DropdownMenuCheckboxItem
                     key={column.id}
-                    className="capitalize"
+                    className="capitalize cursor-pointer"
                     checked={column.getIsVisible()}
                     onCheckedChange={(value) => column.toggleVisibility(!!value)}
                   >
@@ -691,20 +866,13 @@ export function DataTable({
                 ))}
             </DropdownMenuContent>
           </DropdownMenu>
-          
-          {/* AQUÍ ESTÁ LA NUEVA FUNCIONALIDAD: RENDERIZADO CONDICIONAL */}
-          {enableAddSection && (
-            <Button variant="outline" size="sm" className="cursor-pointer">
-              <Plus />
-              <span className="hidden lg:inline">Add Section</span>
-            </Button>
-          )}
+
         </div>
       </div>
-      
+
       {tabConfig.map((view) => (
         <TabsContent key={view.id} value={view.id} className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6">
-          <TableContent 
+          <TableContent
             currentTable={view.tableInstance}
             currentDataIds={view.dataIds}
             handleCurrentDragEnd={view.handler}
@@ -718,7 +886,6 @@ export function DataTable({
   )
 }
 
-// ... Resto del código (ChartData, Drawer, etc.) ...
 const chartData = [
   { month: "January", desktop: 186, mobile: 80 },
   { month: "February", desktop: 305, mobile: 200 },
@@ -807,7 +974,7 @@ function TableCellViewer({ item }: { item: z.infer<typeof schema> }) {
               <Label htmlFor="header">Header</Label>
               <Input id="header" defaultValue={item.header} />
             </div>
-             <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-2 gap-4">
               <div className="flex flex-col gap-3">
                 <Label htmlFor="type">Type</Label>
                 <Select defaultValue={item.type}>

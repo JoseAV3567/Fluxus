@@ -47,7 +47,6 @@ export function NavUser({
 
   // Componente interno para no repetir el código de la imagen dos veces
   const AvatarImage = () => {
-    console.log(user.avatar)
     if (user.avatar) {
       return (
         <img
