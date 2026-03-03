@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts"
-import { Loader2 } from "lucide-react"
+import { Loader2, Layers } from "lucide-react"
 import {
   Card,
   CardContent,
@@ -16,146 +16,87 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
+import { Button } from "@/components/ui/button"
 
-// ¡AQUÍ ESTÁ EL CAMBIO PRINCIPAL!
-// Cambiamos los 'labels' para que muestren Temperatura y Humedad en lugar de Desktop/Mobile
 const chartConfig = {
-  desktop: {
+  temperatura: {
     label: "Temperatura (°C)",
-    color: "var(--primary)",
+    color: "var(--color-chart-1)",
   },
-  mobile: {
+  humedad: {
     label: "Humedad (%)",
-    color: "var(--primary)", 
+    color: "var(--color-chart-2)",
   },
 } satisfies ChartConfig
 
+interface ApiDataRow {
+  id: number
+  "Temperatura (°C)": number
+  "Humedad Relativa (%)": number
+  Fecha: string
+  Hora: string
+  "Ubicación (Sitio)": string
+  "Instrumentos / Sensores": string
+}
+
 interface ChartAreaInteractiveProps {
-  data: {
-    date: string
-    desktop: number
-    mobile: number
-  }[]
+  paginatedData?: ApiDataRow[]
+  allData?: ApiDataRow[]
   isLoading?: boolean
   title?: string
 }
 
-// Tipos de filtro
-type FilterType = "quincena" | "mes" | "trimestre"
+export function ChartAreaInteractive({
+  paginatedData = [],
+  allData = [],
+  isLoading = false,
+  title = "Estadísticas"
+}: ChartAreaInteractiveProps) {
 
-export function ChartAreaInteractive({ data, isLoading = false, title = "Estadísticas" }: ChartAreaInteractiveProps) {
-  // 1. Estados para los filtros
-  const [filterType, setFilterType] = React.useState<FilterType>("mes")
-  const [selectedYear, setSelectedYear] = React.useState<string>("")
-  const [selectedMonth, setSelectedMonth] = React.useState<string>(new Date().getMonth().toString()) // 0-11
-  const [selectedQuarter, setSelectedQuarter] = React.useState<string>("1") // 1-4
-  const [selectedQuincena, setSelectedQuincena] = React.useState<string>("1") // 1 (1-15) o 2 (16-fin)
+  // Estado para alternar entre los datos paginados (10) o todos los devueltos por la API
+  const [showAll, setShowAll] = React.useState(false)
 
-  // 2. Extraer años únicos de la data para el selector de Año
-  const availableYears = React.useMemo(() => {
-    if (!data || data.length === 0) return [new Date().getFullYear().toString()]
-    const years = new Set(data.map((item) => new Date(item.date).getFullYear().toString()))
-    return Array.from(years).sort()
-  }, [data])
+  // Seleccionamos qué datos renderizar según el botón
+  const activeData = showAll ? allData : paginatedData
 
-  // Inicializar el año seleccionado si no hay uno
-  React.useEffect(() => {
-    if (!selectedYear && availableYears.length > 0) {
-      // Por defecto seleccionamos el último año disponible (el más reciente)
-      setSelectedYear(availableYears[availableYears.length - 1])
-    }
-  }, [availableYears, selectedYear])
+  // Formateamos y ordenamos cronológicamente (de izquierda a derecha)
+  const chartData = React.useMemo(() => {
+    if (!activeData || activeData.length === 0) return []
 
-  // 2. CORRECCIÓN PRINCIPAL: Inicializar valores basados en la Data
-  React.useEffect(() => {
-    // Solo ejecutamos si hay data y aún no hemos configurado el año (o si la data cambia drásticamente)
-    if (data && data.length > 0) {
-      const sortedData = [...data].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-
-      const firstItem = sortedData[0]
-      // Agregamos T00:00:00 para evitar desfases de zona horaria
-      const firstDate = new Date(firstItem.date + "T00:00:00")
-
-      // Actualizamos los estados con la fecha del primer registro
-      setSelectedYear(firstDate.getFullYear().toString())
-      setSelectedMonth(firstDate.getMonth().toString())
-
-    } else if (!data || data.length === 0) {
-      // Fallback si no hay datos: Fecha actual
-      const now = new Date()
-      setSelectedYear(now.getFullYear().toString())
-      setSelectedMonth(now.getMonth().toString())
-    }
-  }, [data])
-
-
-  // 3. Lógica de Filtrado Principal
-  const filteredData = React.useMemo(() => {
-    if (!data || data.length === 0 || !selectedYear) return []
-
-    const year = parseInt(selectedYear)
-    let startDate: Date
-    let endDate: Date
-
-    // Definir rango de fechas según el tipo de filtro
-    if (filterType === "mes") {
-      const month = parseInt(selectedMonth)
-      startDate = new Date(year, month, 1)
-      endDate = new Date(year, month + 1, 0) // Último día del mes
-    }
-    else if (filterType === "trimestre") {
-      const quarter = parseInt(selectedQuarter)
-      const startMonth = (quarter - 1) * 3
-      startDate = new Date(year, startMonth, 1)
-      endDate = new Date(year, startMonth + 3, 0)
-    }
-    else if (filterType === "quincena") {
-      const month = parseInt(selectedMonth)
-      const isSecondHalf = selectedQuincena === "2"
-
-      if (isSecondHalf) {
-        // Del 16 al fin de mes
-        startDate = new Date(year, month, 16)
-        endDate = new Date(year, month + 1, 0)
-      } else {
-        // Del 1 al 15
-        startDate = new Date(year, month, 1)
-        endDate = new Date(year, month, 15)
-      }
-    } else {
-      return data
-    }
-
-    // Filtrar el array
-    return data.filter((item) => {
-      // Ajustamos la hora para evitar problemas de zona horaria al comparar solo fechas
-      const itemDate = new Date(item.date + "T00:00:00")
-      return itemDate >= startDate && itemDate <= endDate
+    const sorted = [...activeData].sort((a, b) => {
+      return new Date(`${a.Fecha}T${a.Hora}`).getTime() - new Date(`${b.Fecha}T${b.Hora}`).getTime()
     })
-  }, [data, filterType, selectedYear, selectedMonth, selectedQuarter, selectedQuincena])
 
+    return sorted.map(item => ({
+      date: `${item.Fecha}T${item.Hora}`,
+      temperatura: item["Temperatura (°C)"],
+      humedad: item["Humedad Relativa (%)"]
+    }))
+  }, [activeData])
 
   return (
     <Card>
       <CardHeader>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex flex-col gap-1">
             <CardTitle>{title}</CardTitle>
             <CardDescription>
-              Mostrando datos por {filterType}
+              {showAll
+                ? "Mostrando todos los registros del periodo filtrado"
+                : "Mostrando únicamente los registros de la página actual"}
             </CardDescription>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {/* Aquí irían tus controles comentados */}
-          </div>
+          <Button
+            variant={showAll ? "default" : "outline"}
+            size="sm"
+            onClick={() => setShowAll(!showAll)}
+            className="w-full sm:w-fit cursor-pointer shrink-0"
+            disabled={isLoading || (paginatedData.length === 0 && allData.length === 0)}
+          >
+            <Layers className="mr-2 size-4" />
+            {showAll ? "Ver solo esta página" : "Cargar todos los datos"}
+          </Button>
         </div>
       </CardHeader>
 
@@ -168,35 +109,20 @@ export function ChartAreaInteractive({ data, isLoading = false, title = "Estadí
             <div className="flex h-full w-full items-center justify-center text-muted-foreground">
               <Loader2 className="h-8 w-8 animate-spin" />
             </div>
-          ) : filteredData.length > 0 ? (
-            <AreaChart data={filteredData}>
+          ) : chartData.length > 0 ? (
+            <AreaChart data={chartData}>
               <defs>
-                <linearGradient id="fillDesktop" x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="5%"
-                    stopColor="var(--color-desktop)"
-                    stopOpacity={0.8}
-                  />
-                  <stop
-                    offset="95%"
-                    stopColor="var(--color-desktop)"
-                    stopOpacity={0.1}
-                  />
+                <linearGradient id="fillTemperatura" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="var(--color-temperatura)" stopOpacity={0.8} />
+                  <stop offset="95%" stopColor="var(--color-temperatura)" stopOpacity={0.1} />
                 </linearGradient>
-                <linearGradient id="fillMobile" x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="5%"
-                    stopColor="var(--color-mobile)"
-                    stopOpacity={0.8}
-                  />
-                  <stop
-                    offset="95%"
-                    stopColor="var(--color-mobile)"
-                    stopOpacity={0.1}
-                  />
+                <linearGradient id="fillHumedad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="var(--color-humedad)" stopOpacity={0.8} />
+                  <stop offset="95%" stopColor="var(--color-humedad)" stopOpacity={0.1} />
                 </linearGradient>
               </defs>
               <CartesianGrid vertical={false} />
+
               <XAxis
                 dataKey="date"
                 tickLine={false}
@@ -205,41 +131,29 @@ export function ChartAreaInteractive({ data, isLoading = false, title = "Estadí
                 minTickGap={32}
                 tickFormatter={(value) => {
                   const date = new Date(value)
-                  return date.toLocaleDateString("es-ES", {
-                    month: "short",
-                    day: "numeric",
-                  })
+                  return date.toLocaleDateString("es-MX", { month: "short", day: "numeric" })
                 }}
               />
+
               <ChartTooltip
                 cursor={false}
                 content={
                   <ChartTooltipContent
                     labelFormatter={(value) => {
-                      return new Date(value).toLocaleDateString("es-ES", {
+                      return new Intl.DateTimeFormat("es-MX", {
                         month: "long",
                         day: "numeric",
-                        year: "numeric"
-                      })
+                        hour: "2-digit",
+                        minute: "2-digit"
+                      }).format(new Date(value));
                     }}
                     indicator="dot"
                   />
                 }
               />
-              <Area
-                dataKey="mobile"
-                type="natural"
-                fill="url(#fillMobile)"
-                stroke="var(--color-mobile)"
-                stackId="a"
-              />
-              <Area
-                dataKey="desktop"
-                type="natural"
-                fill="url(#fillDesktop)"
-                stroke="var(--color-desktop)"
-                stackId="a"
-              />
+
+              <Area dataKey="humedad" type="natural" fill="url(#fillHumedad)" stroke="var(--color-humedad)" stackId="a" />
+              <Area dataKey="temperatura" type="natural" fill="url(#fillTemperatura)" stroke="var(--color-temperatura)" stackId="a" />
             </AreaChart>
           ) : (
             <div className="flex h-full w-full items-center justify-center text-muted-foreground">

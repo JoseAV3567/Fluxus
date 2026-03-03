@@ -5,58 +5,60 @@ import { BaseLayout } from "@/components/layouts/base-layout"
 import { ChartAreaInteractive } from "./components/chart-area-interactive"
 import { DataTable } from "./components/data-table"
 import { SectionCards } from "./components/section-cards"
-// Importamos los hooks de tu API Slice
 import {
   useGetHumidityTemperatureQuery,
   useLazyGetExcelReportByDateQuery
 } from '@/services/monitoring.services';
 
 export default function Page() {
+  const [pagination, setPagination] = React.useState({
+    pageIndex: 0,
+    pageSize: 10,
+  })
+
+  // Estados de los filtros
   const [startDate, setStartDate] = React.useState<string>("")
   const [endDate, setEndDate] = React.useState<string>("")
+  const [timeBlock, setTimeBlock] = React.useState<string>("") // Agregamos el bloque horario
   const [isDownloading, setIsDownloading] = React.useState(false)
 
-  // 1. Obtenemos los datos iniciales
-  const { data, isLoading } = useGetHumidityTemperatureQuery({});
+  // 1. Armamos un objeto con los filtros activos. 
+  // Esto evita mandar variables vacías a Django (ej. start_date="")
+  const filterParams = {
+    ...(startDate && { start_date: startDate }),
+    ...(endDate && { end_date: endDate }),
+    ...(timeBlock && { bloque: timeBlock }), // 'bloque' es el nombre que le dimos en el FilterSet de Django
+  }
 
-  // 2. Hook para descargar el Excel manualmente (Lazy Query)
+  // 2. Petición para la TABLA (Paginada + Filtros)
+  const { data: apiResponse, isLoading } = useGetHumidityTemperatureQuery({
+    page: pagination.pageIndex + 1,
+    page_size: pagination.pageSize,
+    ...filterParams, // Inyectamos los filtros
+  });
+
+  // 3. Petición para la GRÁFICA (Sin paginar + Filtros)
+  const { data: chartResponse, isLoading: isChartLoading } = useGetHumidityTemperatureQuery({
+    nopaged: 'true',
+    ...filterParams, // Inyectamos los mismos filtros
+  });
+
+
+  // 4. Hook para descargar el Excel manualmente (Lazy Query)
   const [triggerExcelDownload] = useLazyGetExcelReportByDateQuery();
 
-  const rawTableData = Array.isArray(data) ? data : (data?.results || []);
-
-  const filteredData = React.useMemo(() => {
-    if (!startDate && !endDate) return rawTableData;
-
-    return rawTableData.filter((item) => {
-      const rawDate = item["Fecha"] || item.fecha || item.date || item.fecha_captura;
-      if (!rawDate) return true;
-
-      const itemDateOnly = String(rawDate).split('T')[0];
-
-      if (startDate && itemDateOnly < startDate) return false;
-      if (endDate && itemDateOnly > endDate) return false;
-
-      return true;
-    });
-  }, [rawTableData, startDate, endDate]);
-
-  const dynamicCriticalData = filteredData.map(item => ({
-    id: item.id,
-    temperatura: Number(item["Temperatura (°C)"] || item.temperatura || 0),
-    humedad: Number(item["Humedad Relativa (%)"] || item.humedad || 0),
-    fecha: item["Fecha"] || item.fecha_captura ? `${item["Fecha"] || item.fecha_captura}T${item["Hora"] || item.hora_captura || '00:00:00'}` : new Date().toISOString()
-  }));
-
-  const dynamicChartData = filteredData.map(item => ({
-    date: item["Fecha"] || item.fecha_captura || new Date().toISOString().split('T')[0],
-    desktop: Number(item["Temperatura (°C)"] || item.temperatura || 0),
-    mobile: Number(item["Humedad Relativa (%)"] || item.humedad || 0),
-  }));
-
+  // Handlers para actualizar estados y resetear paginación
   const handleDateChange = (newStart: string, newEnd: string) => {
     setStartDate(newStart)
     setEndDate(newEnd)
+    setPagination(prev => ({ ...prev, pageIndex: 0 })) // Regresar a la página 1
   }
+
+  const handleTimeBlockChange = (newBlock: string) => {
+    setTimeBlock(newBlock)
+    setPagination(prev => ({ ...prev, pageIndex: 0 })) // Regresar a la página 1
+  }
+
   const handleDownloadExcel = async () => {
     if (!startDate || !endDate) return;
     setIsDownloading(true);
@@ -67,7 +69,6 @@ export default function Page() {
         end_date: endDate
       }).unwrap();
 
-      // blob ya debería ser un archivo real aquí
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -85,10 +86,10 @@ export default function Page() {
       setIsDownloading(false);
     }
   }
+
   return (
     <BaseLayout title="Monitor de temperatura y humedad del site" description="Estadística en tiempo real de la temperatura y humedad del site, con alertas para valores críticos, tendencias y reportes automatizados.">
       <div className="px-4 lg:px-6 space-y-6">
-
         {isLoading ? (
           <div className="flex h-32 items-center justify-center text-muted-foreground border rounded-lg bg-muted/20">
             Cargando métricas...
@@ -97,24 +98,26 @@ export default function Page() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <SectionCards
               type="temperature"
-              data={dynamicCriticalData}
+              data={apiResponse?.data || []}
               limits={{ min: 10, max: 35 }}
             />
             <SectionCards
               type="humidity"
-              data={dynamicCriticalData}
+              data={apiResponse?.data || []}
               limits={{ min: 20, max: 60 }}
             />
           </div>
         )}
 
-        {isLoading ? (
+        {isChartLoading ? (
           <div className="flex h-64 items-center justify-center text-muted-foreground border rounded-lg bg-muted/20">
             Cargando gráfica...
           </div>
         ) : (
           <ChartAreaInteractive
-            data={dynamicChartData}
+            paginatedData={apiResponse?.data || []}
+            allData={chartResponse || []} // <--- AGRÉGALE EL ?.data
+            isLoading={isChartLoading || isLoading}
             title="Histórico de Temperatura y Humedad"
           />
         )}
@@ -127,17 +130,27 @@ export default function Page() {
           </div>
         ) : (
           <DataTable
-            data={filteredData}
+            data={apiResponse?.data || []}
+            pageCount={apiResponse?.pagination?.end_page ?? -1}
+            pagination={pagination}
+            onPaginationChange={setPagination}
+            manualPagination={true}
             enableActions={false}
             enableSelection={false}
             enableAddSection={false}
             storageKey="local-data"
+
+            // Pasamos los estados de los filtros
             startDate={startDate}
             endDate={endDate}
-            onDateChange={handleDateChange}
-            // Props para la descarga
-            onDownloadExcel={handleDownloadExcel}
+            timeBlock={timeBlock}
+
             isDownloading={isDownloading}
+
+            // Pasamos las funciones para actualizar
+            onDateChange={handleDateChange}
+            onTimeBlockChange={handleTimeBlockChange}
+            onDownloadExcel={handleDownloadExcel}
           />
         )}
       </div>

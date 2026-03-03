@@ -36,6 +36,8 @@ import {
   Calendar,
   Download,
   Info,
+  Clock,
+  X,
 } from "lucide-react"
 import {
   type ColumnDef,
@@ -51,6 +53,8 @@ import {
   type SortingState,
   useReactTable,
   type VisibilityState,
+  type OnChangeFn,
+  type PaginationState,
 } from "@tanstack/react-table"
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts"
 import { z } from "zod"
@@ -453,9 +457,17 @@ interface DataTableProps {
   storageKey?: string
   startDate?: string
   endDate?: string
+  timeBlock?: string
   onDateChange?: (start: string, end: string) => void
+  onTimeBlockChange?: (block: string) => void
   onDownloadExcel?: () => void
   isDownloading?: boolean
+  
+  // NUEVAS PROPS PARA PAGINACIÓN DEL SERVIDOR
+  pageCount?: number;
+  pagination?: PaginationState;
+  onPaginationChange?: OnChangeFn<PaginationState>;
+  manualPagination?: boolean;
 }
 
 export function DataTable({
@@ -471,9 +483,17 @@ export function DataTable({
   storageKey = "data-table-visibility",
   startDate = "",
   endDate = "",
+  timeBlock = "",
   onDateChange,
+  onTimeBlockChange,
   onDownloadExcel,
   isDownloading = false,
+  
+  // VALORES POR DEFECTO PARA PAGINACIÓN
+  pageCount = -1,
+  pagination,
+  onPaginationChange,
+  manualPagination = false,
 }: DataTableProps) {
 
   const titles = {
@@ -491,10 +511,16 @@ export function DataTable({
   const [rowSelection, setRowSelection] = React.useState({})
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
   const [sorting, setSorting] = React.useState<SortingState>([])
-  const [pagination, setPagination] = React.useState({
+  
+  // PAGINACIÓN INTERNA (por si se usa la tabla sin control externo)
+  const [internalPagination, setInternalPagination] = React.useState({
     pageIndex: 0,
     pageSize: 10,
   })
+
+  // Usamos la externa si existe, si no la interna
+  const currentPagination = pagination ?? internalPagination
+  const handlePaginationChange = onPaginationChange ?? setInternalPagination
 
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>(() => {
     if (typeof window !== "undefined") {
@@ -572,15 +598,21 @@ export function DataTable({
   const keyPersonnelIds = React.useMemo<UniqueIdentifier[]>(() => keyPersonnel?.map(({ id }) => id) || [], [keyPersonnel])
   const focusDocumentsIds = React.useMemo<UniqueIdentifier[]>(() => focusDocuments?.map(({ id }) => id) || [], [focusDocuments])
 
+  // CONFIGURACIÓN DE LA TABLA
   const baseTableConfig = {
-    state: { sorting, columnVisibility, rowSelection, columnFilters, pagination },
+    state: { sorting, columnVisibility, rowSelection, columnFilters, pagination: currentPagination },
+    
+    // Server-side props
+    manualPagination: manualPagination,
+    pageCount: pageCount,
+    onPaginationChange: handlePaginationChange,
+    
     getRowId: (row: any) => row.id?.toString() || Math.random().toString(),
     enableRowSelection: enableSelection,
     onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
-    onPaginationChange: setPagination,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
@@ -632,6 +664,11 @@ export function DataTable({
     return diffInDays >= 16;
   }, [startDate, endDate]);
 
+  const formatBlockName = (block: string) => {
+    if (!block) return "";
+    return block.charAt(0).toUpperCase() + block.slice(1);
+  };
+
   return (
     <Tabs
       defaultValue={defaultView}
@@ -641,7 +678,7 @@ export function DataTable({
     >
       <div className="flex items-center justify-between px-4 lg:px-6 flex-wrap gap-3">
 
-        <div className="flex items-center gap-2 ml-auto">
+        <div className="flex items-center gap-2 ml-auto flex-wrap">
 
           {/* --- GRUPO: BOTÓN DESCARGAR EXCEL Y POPOVER DE INFORMACIÓN --- */}
           <div className="flex items-center gap-1">
@@ -681,80 +718,152 @@ export function DataTable({
             </Popover>
           </div>
 
-          {/* --- FILTRO DE FECHAS --- */}
+          {/* --- FILTRO DE FECHA INICIO (Un solo clic) --- */}
+          <div className="flex items-center gap-1">
+            <div className="relative">
+              <Button
+                variant="outline"
+                size="sm"
+                className="cursor-pointer"
+                onClick={(e) => {
+                  const input = e.currentTarget.nextElementSibling as HTMLInputElement;
+                  if (input && typeof input.showPicker === 'function') {
+                    try { input.showPicker(); } catch(err) {}
+                  } else if (input) {
+                    input.focus();
+                  }
+                }}
+              >
+                <Calendar className="mr-2 size-4" />
+                <span className="hidden lg:inline">
+                  {startDate ? `Inicio: ${startDate}` : "Fecha Inicio"}
+                </span>
+                <span className="lg:hidden">Inicio</span>
+              </Button>
+              <input
+                type="date"
+                className="absolute left-0 top-0 h-0 w-0 opacity-0 pointer-events-none"
+                value={startDate}
+                onChange={(e) => onDateChange?.(e.target.value, endDate || "")}
+              />
+            </div>
+            {startDate && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => onDateChange?.("", endDate || "")}
+                className="h-8 w-8 text-muted-foreground hover:text-destructive cursor-pointer"
+                title="Limpiar Inicio"
+              >
+                <X className="size-4" />
+              </Button>
+            )}
+          </div>
+
+          {/* --- FILTRO DE FECHA FIN (Un solo clic) --- */}
+          <div className="flex items-center gap-1">
+            <div className="relative">
+              <Button
+                variant="outline"
+                size="sm"
+                className="cursor-pointer"
+                onClick={(e) => {
+                  const input = e.currentTarget.nextElementSibling as HTMLInputElement;
+                  if (input && typeof input.showPicker === 'function') {
+                    try { input.showPicker(); } catch(err) {}
+                  } else if (input) {
+                    input.focus();
+                  }
+                }}
+              >
+                <Calendar className="mr-2 size-4" />
+                <span className="hidden lg:inline">
+                  {endDate ? `Fin: ${endDate}` : "Fecha Fin"}
+                </span>
+                <span className="lg:hidden">Fin</span>
+              </Button>
+              <input
+                type="date"
+                className="absolute left-0 top-0 h-0 w-0 opacity-0 pointer-events-none"
+                value={endDate}
+                onChange={(e) => onDateChange?.(startDate || "", e.target.value)}
+              />
+            </div>
+            {endDate && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => onDateChange?.(startDate || "", "")}
+                className="h-8 w-8 text-muted-foreground hover:text-destructive cursor-pointer"
+                title="Limpiar Fin"
+              >
+                <X className="size-4" />
+              </Button>
+            )}
+          </div>
+
+          {/* --- FILTRO DE BLOQUE HORARIO (Un solo clic) --- */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="cursor-pointer">
-                <Calendar className="mr-2 size-4" />
+                <Clock className="mr-2 size-4" />
                 <span className="hidden lg:inline">
-                  {startDate && endDate
-                    ? `${startDate} - ${endDate}`
-                    : startDate
-                      ? `Desde: ${startDate}`
-                      : endDate
-                        ? `Hasta: ${endDate}`
-                        : "Filter Dates"}
+                  {timeBlock ? `Bloque: ${formatBlockName(timeBlock)}` : "Bloque Horario"}
                 </span>
-                <span className="lg:hidden">Dates</span>
+                <span className="lg:hidden">Bloque</span>
                 <ChevronDown className="ml-2 size-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="cursor-pointer">
-                  <Columns2 className="mr-2 size-4" />
-                  <span className="hidden lg:inline">Customize Columns</span>
-                  <span className="lg:hidden">Columns</span>
-                  <ChevronDown className="ml-2 size-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
-                {currentTable.getAllColumns().filter(col => typeof col.accessorFn !== "undefined" && col.getCanHide())
-                  .map((column) => (
-                    <DropdownMenuCheckboxItem
-                      key={column.id}
-                      className="capitalize cursor-pointer"
-                      checked={column.getIsVisible()}
-                      onCheckedChange={(value) => column.toggleVisibility(!!value)}
-                    >
-                      {column.id}
-                    </DropdownMenuCheckboxItem>
-                  ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <DropdownMenuContent align="end" className="w-56 p-3">
-              <div className="flex flex-col gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="start-date" className="text-xs">Start Date</Label>
-                  <Input
-                    id="start-date"
-                    type="date"
-                    className="h-8 text-sm"
-                    value={startDate}
-                    onChange={(e) => onDateChange?.(e.target.value, endDate)}
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="end-date" className="text-xs">End Date</Label>
-                  <Input
-                    id="end-date"
-                    type="date"
-                    className="h-8 text-sm"
-                    value={endDate}
-                    onChange={(e) => onDateChange?.(startDate, e.target.value)}
-                  />
-                </div>
-                {(startDate || endDate) && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onDateChange?.("", "")}
-                    className="mt-1 h-8 w-full text-xs text-muted-foreground cursor-pointer"
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem onClick={() => onTimeBlockChange?.("mañana")} className="cursor-pointer">
+                Mañana
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onTimeBlockChange?.("mediodia")} className="cursor-pointer">
+                Mediodía
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onTimeBlockChange?.("tarde")} className="cursor-pointer">
+                Tarde
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onTimeBlockChange?.("todos")} className="cursor-pointer">
+                Todos los bloques
+              </DropdownMenuItem>
+              
+              {timeBlock && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem 
+                    onClick={() => onTimeBlockChange?.("")} 
+                    className="cursor-pointer text-muted-foreground justify-center focus:text-destructive"
                   >
-                    Clear Filters
-                  </Button>
-                )}
-              </div>
+                    Limpiar filtro
+                  </DropdownMenuItem>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {/* --- COLUMNAS (EXISTENTE) --- */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="cursor-pointer">
+                <Columns2 className="mr-2 size-4" />
+                <span className="hidden lg:inline">Columnas</span>
+                <span className="lg:hidden">Cols</span>
+                <ChevronDown className="ml-2 size-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              {currentTable.getAllColumns().filter(col => typeof col.accessorFn !== "undefined" && col.getCanHide())
+                .map((column) => (
+                  <DropdownMenuCheckboxItem
+                    key={column.id}
+                    className="capitalize cursor-pointer"
+                    checked={column.getIsVisible()}
+                    onCheckedChange={(value) => column.toggleVisibility(!!value)}
+                  >
+                    {column.id}
+                  </DropdownMenuCheckboxItem>
+                ))}
             </DropdownMenuContent>
           </DropdownMenu>
 

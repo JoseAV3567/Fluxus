@@ -38,6 +38,22 @@ const data = {
         },
       ],
     },
+     {
+      label: "Administración",
+      items: [
+        {
+          title: "Catalogos",
+          url: "#",
+          icon: Wrench,
+          items: [
+            {
+              title: "Usuarios",
+              url: "/users-cat",
+            },
+          ],
+        },
+      ],
+    },
   ],
 }
 

@@ -15,7 +15,6 @@ const axiosBaseQuery =
     paramsSerializer,
     ...baseFetchOptions
   }) =>
-  // 1. Agregamos responseType aquí 👇
   async (
     { url, params, method, body, headers = {}, responseType },
     api,
@@ -29,7 +28,6 @@ const axiosBaseQuery =
         ...(body && { data: body }),
         ...(headers && { headers: prepareHeaders(headers, api) }),
 
-        // 2. Lo hacemos dinámico 👇
         responseType: responseType || "json",
       });
       return { data: result.data };
