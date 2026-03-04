@@ -27,7 +27,9 @@ export default function Page() {
   const filterParams = {
     ...(startDate && { start_date: startDate }),
     ...(endDate && { end_date: endDate }),
-    ...(timeBlock && { bloque: timeBlock }), // 'bloque' es el nombre que le dimos en el FilterSet de Django
+    ...(timeBlock && { bloque: timeBlock }),
+    ...(timeBlock && { locations: "Site" }),
+
   }
 
   // 2. Petición para la TABLA (Paginada + Filtros)

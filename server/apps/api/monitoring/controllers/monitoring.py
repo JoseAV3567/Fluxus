@@ -52,19 +52,26 @@ class TemperatureHumidityController(GenericViewSet):
             for item in datos_originales:
                 nuevo_item = {}
                 for key, value in item.items():
-                    # CORRECCIÓN: Si la llave es timestamp, la separamos en dos
                     if key == "timestamp" and value:
-                        # Limpiamos la 'T' y la 'Z' del formato ISO (ej. 2024-05-20T15:30:00Z)
+                        # Limpiamos la 'T' y la 'Z' del formato ISO
                         valor_limpio = str(value).replace("T", " ").replace("Z", "")
                         partes = valor_limpio.split(" ")
 
                         nuevo_item["Fecha"] = partes[
                             0
                         ]  # Guarda solo la fecha (YYYY-MM-DD)
-                        # Guarda la hora, quitando milisegundos si los hay (HH:MM:SS)
-                        nuevo_item["Hora"] = (
-                            partes[1].split(".")[0] if len(partes) > 1 else ""
-                        )
+
+                        if len(partes) > 1:
+                            hora_sucia = partes[1]
+
+                            # 1. Quitamos los milisegundos si los hay (.123456)
+                            hora = hora_sucia.split(".")[0]
+                            # 2. Quitamos el offset negativo (-06:00) o positivo (+02:00)
+                            hora_limpia = hora.split("-")[0].split("+")[0]
+
+                            nuevo_item["Hora"] = hora_limpia
+                        else:
+                            nuevo_item["Hora"] = ""
                     else:
                         # Si no es timestamp, aplicamos el mapeo normal
                         nuevo_clave = mapeo_encabezados.get(key, key)

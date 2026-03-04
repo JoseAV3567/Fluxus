@@ -9,7 +9,6 @@ from django.utils.translation import gettext_lazy as _
 from apps.base.models import Status
 from .utils import user_profile_path
 from .mixins import UserBehaviorMixin
-from simple_history.models import HistoricalRecords
 from django.core.exceptions import ValidationError
 
 
@@ -22,7 +21,6 @@ class Permiso(models.Model):
         db_column="id_estatus",
         verbose_name=_("Estatus"),
     )
-    history = HistoricalRecords()
 
     class Meta:
         db_table = "FLUXUS_CAT_PERMISOS"
@@ -44,7 +42,6 @@ class Role(models.Model):
     permisos = models.ManyToManyField(
         Permiso, related_name="roles", db_table="FLUXUS_DET_PERMISOS_ROLES"
     )
-    history = HistoricalRecords()
 
     class Meta:
         db_table = "FLUXUS_CAT_ROLES"
@@ -119,7 +116,6 @@ class User(UserBehaviorMixin, AbstractBaseUser, PermissionsMixin):
         blank=True,
         db_column="fecha_ultimo_cambio_pass",
     )
-    history = HistoricalRecords()
     # signature agregar para subir imagen
 
     objects = UserManager()
@@ -141,7 +137,6 @@ class PasswordHistory(models.Model):
     )
     password = models.CharField(max_length=255, db_column="contrasena")
     date_created = models.DateTimeField(auto_now_add=True, db_column="fecha_creacion")
-    history = HistoricalRecords()
 
     class Meta:
         db_table = "FLUXUS_HISTORIAL_CONTRASENAS"
