@@ -32,3 +32,5 @@ export const selectCurrentUser = (state) => state.auth.user;
 export const selectCurrentRole = (state) => state.auth.user.roles;
 export const selectCurrentLogin = (state) => state.auth.isLogin;
 export const selectCurrentToken = (state) => state.auth.token;
+export const selectCurrentPhoto = (state) => state.auth.user.photo;
+export const selectCurrentPermissions = (state) => state.auth.user?.permissions;

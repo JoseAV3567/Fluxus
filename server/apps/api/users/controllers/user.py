@@ -6,8 +6,10 @@ from rest_framework_simplejwt.views import (
     TokenObtainPairView,
 )
 from apps.api.users.serializers import *
+from apps.api.users.models import *
 
-@extend_schema(tags=["Auth"])
+
+@extend_schema(tags=["Users"])
 class Login(TokenObtainPairView):
     serializer_class = TokenSerializer
 
@@ -15,58 +17,57 @@ class Login(TokenObtainPairView):
         username = request.data.get("username", "")
         password = request.data.get("password", "")
         user = authenticate(username=username, password=password)
-        print(user)
 
         if user:
             login_serializer = self.serializer_class(data=request.data)
             if login_serializer.is_valid():
                 user_serializer = UserCustomSerializer(user)
-                profile = {}
-                if "administrador" in user_serializer.data["roles"]:
-                    profile["avatar"] = {
+
+                # --- Extract Permissions and Roles in UPPERCASE ---
+                # Fetch unique permission names and convert to uppercase
+                raw_permissions = (
+                    Permiso.objects.filter(
+                        roles__usuarios=user, estatus__name__iexact="ACTIVO"
+                    )
+                    .values_list("nombre", flat=True)
+                    .distinct()
+                )
+
+                permissions_uppercase = [p.upper() for p in raw_permissions]
+
+                # Convert roles from serializer to uppercase
+                roles_uppercase = [
+                    r.upper() for r in user_serializer.data.get("roles", [])
+                ]
+
+                profile_data = {
+                    "permissions": permissions_uppercase,
+                    "roles": roles_uppercase,
+                }
+
+                # --- Internal logic check (Case-insensitive thanks to .upper()) ---
+                if "ADMINISTRADOR" in roles_uppercase:
+                    profile_data["avatar"] = {
                         "url": user.avatar.url if user.avatar else None,
                     }
-                    profile["email"] = user_serializer.data["email"]
-                    # alumn = Alumn.objects.get(user=user)
-                    # profile["alumn"] = alumn.pk
-                    # profile["name"] = alumn.full_name
-                    # profile["career"] = {
-                    #     "id": alumn.group.career.pk,
-                    #     "name": alumn.group.career.name,
-                    # }
-                    # profile["group"] = alumn.group.group
-                    # profile["quarter"] = alumn.group.quarter
-                    # profile["shift"] = alumn.group.shift
-                    # profile["period"] = {
-                    #     "id": alumn.group.period.pk,
-                    #     "name": alumn.group.period.name,
-                    # }
+                    profile_data["email"] = user.email
 
-                    # if alumn.photo:
-                    #     if os.path.exists(
-                    #         f"media/alumns/photos/{os.path.basename(alumn.photo.url)}"
-                    #     ):
-                    #         profile["photo"] = alumn.photo.url
-                    # else:
-                    #     profile["photo"] = None
-
-                data = {
+                # Prepare final response data
+                response_data = {
                     "token": {
                         "access": login_serializer.validated_data.get("access"),
                         "refresh": login_serializer.validated_data.get("refresh"),
                     },
                     "user": {
                         **user_serializer.data,
-                        **profile,
+                        **profile_data,
                     },
                 }
 
-                return Response(data, status=201)
-            return Response(
-                {"error": "Usuario o contraseña incorrectos"},
-                status=400,
-            )
-        return Response(
-            {"error": "Usuario o contraseña incorrectos"},
-            status=400,
-        )
+                return Response(response_data, status=201)
+
+            # Client-facing error message in Spanish
+            return Response({"error": "Credenciales inválidas"}, status=400)
+
+        # Client-facing error message in Spanish
+        return Response({"error": "Usuario o contraseña incorrectos"}, status=400)

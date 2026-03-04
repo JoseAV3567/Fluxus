@@ -6,21 +6,20 @@ from django.contrib.auth.models import (
     PermissionsMixin,
 )
 from django.utils.translation import gettext_lazy as _
-from apps.api.base.models import Status
+from apps.base.models import Status
 from .utils import user_profile_path
 from .mixins import UserBehaviorMixin
+from django.core.exceptions import ValidationError
 
 
-# --->  MODELO DE PERMISOS <---
 class Permiso(models.Model):
     nombre = models.CharField(max_length=255, db_column="nombre")
+    # models.py
     estatus = models.ForeignKey(
         Status,
         on_delete=models.PROTECT,
         db_column="id_estatus",
         verbose_name=_("Estatus"),
-        blank=True,
-        null=True,
     )
 
     class Meta:
@@ -39,8 +38,6 @@ class Role(models.Model):
         on_delete=models.PROTECT,
         db_column="id_estatus",
         verbose_name=_("Estatus"),
-        blank=True,
-        null=True,
     )
     permisos = models.ManyToManyField(
         Permiso, related_name="roles", db_table="FLUXUS_DET_PERMISOS_ROLES"
@@ -80,6 +77,7 @@ class UserManager(BaseUserManager):
 
 # ---> Heredamos de UserBehaviorMixin <---
 class User(UserBehaviorMixin, AbstractBaseUser, PermissionsMixin):
+    # ... your fields ...
     username = models.CharField(max_length=255, unique=True, db_column="nombre")
     email = models.EmailField(max_length=255, unique=True, db_column="email")
 
@@ -105,9 +103,7 @@ class User(UserBehaviorMixin, AbstractBaseUser, PermissionsMixin):
         Status,
         on_delete=models.PROTECT,
         db_column="id_estatus",
-        null=True,
         verbose_name=_("Estatus"),
-        blank=True,
     )
     roles = models.ManyToManyField(
         Role,
@@ -121,7 +117,6 @@ class User(UserBehaviorMixin, AbstractBaseUser, PermissionsMixin):
         db_column="fecha_ultimo_cambio_pass",
     )
     # signature agregar para subir imagen
-    
 
     objects = UserManager()
     USERNAME_FIELD = "username"

@@ -1,25 +1,35 @@
 # apps/api/base/views.py (o controllers.py)
+import os
+import tempfile
+import pandas as pd
+from datetime import date, timedelta
+
 from rest_framework.response import Response
-from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework.decorators import action
+from django.http import FileResponse
+from django.utils import timezone
+from django.utils.dateparse import parse_date
+from drf_spectacular.utils import extend_schema
 
-from rest_framework.response import Response
-from apps.api.base.viewsets import GenericViewSet
-
+from apps.base.viewsets import GenericViewSet
 from apps.api.monitoring.models import *
 from apps.api.monitoring.serializers import *
+from apps.api.monitoring.utils import *
+from apps.api.monitoring.filters import *
 
 
-# -*- Controlador de la tambla de temperatura y humedad -*-
+# -*- Controlador de la tabla de temperatura y humedad -*-
 @extend_schema(tags=["Temperature and Humidity"])
 class TemperatureHumidityController(GenericViewSet):
     model = TemperatureHumidity
+    filterset_class = TemperatureHumidityFilter
     search_fields = ["temperature", "humidity", "locations", "instruments"]
     serializers = {
         "default": TemperatureHumiditySerializer,
     }
 
     def retrieve(self, request, pk=None):
+        # -*- Obtención de un registro único -*-
         data = self.get_object(pk)
         serializer = self.get_serializer(data)
         return Response(serializer.data)
@@ -42,19 +52,26 @@ class TemperatureHumidityController(GenericViewSet):
             for item in datos_originales:
                 nuevo_item = {}
                 for key, value in item.items():
-                    # CORRECCIÓN: Si la llave es timestamp, la separamos en dos
                     if key == "timestamp" and value:
-                        # Limpiamos la 'T' y la 'Z' del formato ISO (ej. 2024-05-20T15:30:00Z)
+                        # Limpiamos la 'T' y la 'Z' del formato ISO
                         valor_limpio = str(value).replace("T", " ").replace("Z", "")
                         partes = valor_limpio.split(" ")
 
                         nuevo_item["Fecha"] = partes[
                             0
                         ]  # Guarda solo la fecha (YYYY-MM-DD)
-                        # Guarda la hora, quitando milisegundos si los hay (HH:MM:SS)
-                        nuevo_item["Hora"] = (
-                            partes[1].split(".")[0] if len(partes) > 1 else ""
-                        )
+
+                        if len(partes) > 1:
+                            hora_sucia = partes[1]
+
+                            # 1. Quitamos los milisegundos si los hay (.123456)
+                            hora = hora_sucia.split(".")[0]
+                            # 2. Quitamos el offset negativo (-06:00) o positivo (+02:00)
+                            hora_limpia = hora.split("-")[0].split("+")[0]
+
+                            nuevo_item["Hora"] = hora_limpia
+                        else:
+                            nuevo_item["Hora"] = ""
                     else:
                         # Si no es timestamp, aplicamos el mapeo normal
                         nuevo_clave = mapeo_encabezados.get(key, key)
@@ -64,21 +81,21 @@ class TemperatureHumidityController(GenericViewSet):
 
             return datos_transformados
 
-        queryset = self.filter_queryset(self.get_queryset())
+        queryset = self.filter_queryset(self.get_queryset()).order_by("-timestamp")
+
         page = self.paginate_queryset(queryset)
 
         if page is not None:
             serializer = self.get_serializer(page, many=True)
-            # 3. Transformamos los datos paginados
             datos_transformados = aplicar_encabezados(serializer.data)
             return self.get_paginated_response(datos_transformados)
 
         serializer = self.get_serializer(queryset, many=True)
-        # 4. Transformamos los datos sin paginar
         datos_transformados = aplicar_encabezados(serializer.data)
         return Response(datos_transformados)
 
     def create(self, request):
+        # -*- Creación de un nuevo registro -*-
         serializer = self.get_serializer(data=request.data)
         if serializer.is_valid():
             serializer.save()
@@ -92,6 +109,7 @@ class TemperatureHumidityController(GenericViewSet):
         )
 
     def update(self, request, pk=None):
+        # -*- Actualización de un registro existente -*-
         data = self.get_object(pk)
         serializer = self.get_serializer(data, data=request.data)
 
@@ -108,6 +126,7 @@ class TemperatureHumidityController(GenericViewSet):
         )
 
     def destroy(self, request, pk=None):
+        # -*- Eliminación de un registro -*-
         data = self.get_object(pk)
         try:
             data.delete()
@@ -127,6 +146,7 @@ class TemperatureHumidityController(GenericViewSet):
         url_name="select-by-location",
     )
     def select_by_location(self, request, location=None):
+        # -*- Búsqueda de registros filtrados por ubicación -*-
         if not location:
             return Response(
                 {"error": "Debe proporcionar una ubicación en la URL."},
@@ -140,3 +160,31 @@ class TemperatureHumidityController(GenericViewSet):
             )
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
+
+    @action(
+        detail=False,
+        methods=["GET"],
+        url_path=r"download-report-by-date",
+        url_name="download-report-by-date",
+    )
+    def download_by_date(self, request):
+        # -*- Obtención de parámetros de la URL -*-
+        start_date_param = request.query_params.get("start_date")
+        end_date_param = request.query_params.get("end_date")
+
+        # -*- Delegación de lógica a servicio externo -*-
+        temp_output_path, start_date, end_date = generate_temperature_report_file(
+            start_date_param, end_date_param
+        )
+
+        # -*- Retorno del archivo generado como descarga -*-
+        excel_file = open(temp_output_path, "rb")
+
+        # -*- El nombre de descarga del archivo configurado en español -*-
+        response = FileResponse(
+            excel_file,
+            as_attachment=True,
+            filename=f"Reporte_Temperaturas_{start_date}_al_{end_date}.xlsx",
+        )
+
+        return response

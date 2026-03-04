@@ -1,4 +1,5 @@
 from django.db import models
+from unfold.paginator import InfinitePaginator
 
 
 class TemperatureHumidity(models.Model):
@@ -13,6 +14,8 @@ class TemperatureHumidity(models.Model):
     instruments = models.CharField(
         max_length=255, verbose_name="Instrument", db_column="instrumento"
     )
+    paginator = InfinitePaginator
+    show_full_result_count = True
 
     class Meta:
         db_table = "FLUXUS_CAT_TEMPERATURA_HUMEDAD"

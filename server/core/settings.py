@@ -1,10 +1,11 @@
-import os
 from pathlib import Path
-from decouple import config, Csv
+from decouple import config
 from django.templatetags.static import static
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 from datetime import timedelta
+from django.conf import settings
+from django.conf.urls.static import static
 
 # -*- Core Settings -*-
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -16,29 +17,47 @@ ALLOWED_HOSTS = ["*"]
 
 ROOT_URLCONF = "core.urls"
 WSGI_APPLICATION = "core.wsgi.application"
+CORS_ALLOW_ALL_ORIGINS = True
+# AÑADE ESTA LÍNEA PARA PERMITIR DESCARGAS CORRECTAS:
+CORS_EXPOSE_HEADERS = ["Content-Disposition"]
+
+CRISPY_TEMPLATE_PACK = "unfold_crispy"
+
+CRISPY_ALLOWED_TEMPLATE_PACKS = ["unfold_crispy"]
 
 # -*- Apps & Middleware -*-
-INSTALLED_APPS = [
-    # Unfold Admin
-    "unfold",
-    "unfold.contrib.filters",
-    # Django Base
+
+DJANGO_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    # Third-Party Apps
+]
+
+THIRD_APPS = [
+    "unfold",
+    "unfold.contrib.filters",
+    "auditlog",
+    "crispy_forms",
+    "simple_history",
     "corsheaders",
+    "django_filters",
     "rest_framework",
     "rest_framework_simplejwt",
     "drf_spectacular",
-    # Local Apps
-    "apps.api.users",
-    "apps.api.base",
-    "apps.api.monitoring",
 ]
+
+LOCAL_APPS = [
+    "apps.api.users",
+    "apps.base",
+    "apps.api.monitoring",
+    "apps.api.audittrail",
+]
+
+
+INSTALLED_APPS = THIRD_APPS + DJANGO_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -49,6 +68,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "simple_history.middleware.HistoryRequestMiddleware",
+    "auditlog.middleware.AuditlogMiddleware",
 ]
 
 # -*- CORS Settings (Permite peticiones de cualquier computadora/frontend) -*-
@@ -112,9 +133,9 @@ SESSION_SAVE_EVERY_REQUEST = False
 # -*- Token de el fornent para poder mantener la sesion durante 40mins  -*-
 SIMPLE_JWT = {
     # El token de acceso dura 30 segundos (fuerza al frontend a intentar renovarlo rápido)
-    "ACCESS_TOKEN_LIFETIME": timedelta(seconds=30),
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=60),
     # La "llave maestra" muere al minuto exacto. Aquí es donde se cierra la sesión.
-    "REFRESH_TOKEN_LIFETIME": timedelta(minutes=1),
+    "REFRESH_TOKEN_LIFETIME": timedelta(minutes=60),
     "ROTATE_REFRESH_TOKENS": False,
     "BLACKLIST_AFTER_ROTATION": False,
     "AUTH_HEADER_TYPES": ("Bearer",),
@@ -135,11 +156,20 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"  # <--- CORREGIDO AQUÍ (Consistente con pathlib)
 
 # -*- Django Rest Framework & JWT -*-
+# -*- Django Rest Framework & JWT -*-
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": (
+    "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework_simplejwt.authentication.JWTAuthentication",
-    ),
-    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
+    ],
+    "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.AllowAny",),
+    "DEFAULT_PAGINATION_CLASS": "apps.base.paginations.CustomPageNumberPagination",
+    "PAGE_SIZE": 20,
+    "DEFAULT_FILTER_BACKENDS": [
+        "django_filters.rest_framework.DjangoFilterBackend",
+        "rest_framework.filters.SearchFilter",
+        "rest_framework.filters.OrderingFilter",
+    ],
+    # 👇 AÑADE ESTA LÍNEA PARA ARREGLAR EL ERROR 👇
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 
@@ -154,20 +184,36 @@ SPECTACULAR_SETTINGS = {
 
 # -*- Unfold Admin Settings -*-
 UNFOLD = {
-    "SITE_TITLE": "Custom Admin Title",
-    "SITE_HEADER": "Fluxus Admin",
+    "SITE_TITLE": "Fluxus - Panel de Administración",
+    "SITE_HEADER": "Fluxus",
     "SITE_SUBHEADER": "Panel de Control",
+    # "SITE_DROPDOWN": [
+    #     {
+    #         "icon": "diamond",
+    #         "title": _("Fluxus Cliente"),
+    #         "link": "https://example.com",
+    #     },
+    #     # ...
+    # ],
     "SITE_URL": "/",
     "SITE_SYMBOL": "speed",
     "SITE_ICON": {
-        "light": lambda request: "https://tu-url.com/avatar.png",
-        "dark": lambda request: "https://tu-url.com/avatar.png",
+        "light": lambda request: f"{settings.MEDIA_URL}logo/fluxus_logo_f.png",
+        "dark": lambda request: f"{settings.MEDIA_URL}logo/fluxus_logo_f.png",
     },
     "SITE_LOGO": {
-        "light": lambda request: static("logo.png"),
-        "dark": lambda request: static("logo.png"),
+        "light": lambda request: f"{settings.MEDIA_URL}logo/fluxus_logo_f.png",
+        "dark": lambda request: f"{settings.MEDIA_URL}logo/fluxus_logo_f.png",
     },
-    "SHOW_HISTORY": True,
+    "SITE_FAVICONS": [
+        {
+            "rel": "icon",
+            "sizes": "32x32",
+            "type": "image/png",
+            "href": lambda request: f"{settings.MEDIA_URL}logo/fluxus_logo_f.png",
+        },
+    ],
+    "SHOW_HISTORY": False,
     "SHOW_VIEW_ON_SITE": True,
     "COLORS": {
         "primary": {
@@ -254,6 +300,18 @@ UNFOLD = {
                         "icon": "lock",
                         "link": reverse_lazy("admin:users_permiso_changelist"),
                     },
+                    {
+                        "title": "Log de Auditoría",
+                        "icon": "history_edu",
+                        "link": reverse_lazy("admin:auditlog_logentry_changelist"),
+                    },
+                    # {
+                    #     "title": _("Historial Temp/Hum"),
+                    #     "icon": "history",
+                    #     "link": reverse_lazy(
+                    #         "admin:monitoring_historicaltemperaturehumidity_changelist"
+                    #     ),
+                    # },
                 ],
             },
         ],
