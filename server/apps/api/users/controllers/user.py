@@ -1,73 +1,158 @@
-import os
-from drf_spectacular.utils import extend_schema
-from django.contrib.auth import authenticate
+from django.contrib.auth.models import User
+from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework_simplejwt.views import (
-    TokenObtainPairView,
-)
+from drf_spectacular.utils import extend_schema
+
+from apps.api.users.filters import UserFilter
+from apps.api.users.models import User
 from apps.api.users.serializers import *
-from apps.api.users.models import *
+from apps.base.viewsets import GenericViewSet
 
 
 @extend_schema(tags=["Users"])
-class Login(TokenObtainPairView):
-    serializer_class = TokenSerializer
+class UserController(GenericViewSet):
+    model = User
+    filterset_class = UserFilter
+    # permission_classes = [IsAdminUser | OrReadSelect]
+    serializers = {
+        "default": UserSerializer,
+        "list": UserListSerializer,
+        "create": UserDefaultSerializer,
+        "partial_update": UserDefaultSerializer,
+        "retrieve": UserDefaultSerializer,
+    }
+    search_fields = [
+        "id",
+        "username",
+        "email",
+    ]
 
-    def post(self, request, *args, **kwargs):
-        username = request.data.get("username", "")
-        password = request.data.get("password", "")
-        user = authenticate(username=username, password=password)
+    def get_queryset(self):
+        # El prefetch_related carga todo el historial de contraseñas en 1 sola consulta extra
+        return User.objects.all().prefetch_related("password_history")
 
-        if user:
-            login_serializer = self.serializer_class(data=request.data)
-            if login_serializer.is_valid():
-                user_serializer = UserCustomSerializer(user)
+    def list(self, request, *args, **kwargs):
+        queryset = self.filter_queryset(self.get_queryset())
+        page = self.paginate_queryset(queryset)
 
-                # --- Extract Permissions and Roles in UPPERCASE ---
-                # Fetch unique permission names and convert to uppercase
-                raw_permissions = (
-                    Permiso.objects.filter(
-                        roles__usuarios=user, estatus__name__iexact="ACTIVO"
-                    )
-                    .values_list("nombre", flat=True)
-                    .distinct()
-                )
+        if page is not None:
+            serializer = self.get_serializer(page, many=True)
+            return self.get_paginated_response(serializer.data)
 
-                permissions_uppercase = [p.upper() for p in raw_permissions]
+        serializer = self.get_serializer(queryset, many=True)
+        return Response(serializer.data)
 
-                # Convert roles from serializer to uppercase
-                roles_uppercase = [
-                    r.upper() for r in user_serializer.data.get("roles", [])
-                ]
+    def retrieve(self, request, pk):
+        user = self.get_object(pk)
+        user_serializer = self.get_serializer(user)
+        data = {
+            "msg": "OK",
+            "data": user_serializer.data,
+        }
+        return Response(data, status=200)
 
-                profile_data = {
-                    "permissions": permissions_uppercase,
-                    "roles": roles_uppercase,
+    def create(self, request):
+        serializer = self.get_serializer(data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(
+                {"message": "Registro creado correctamente", **serializer.data},
+                status=201,
+            )
+
+        return Response(
+            {"error": "Error al crear el registro", "errors": serializer.errors},
+            status=400,
+        )
+
+    def partial_update(self, request, pk):
+        data = self.get_object(pk)
+        serializer = self.get_serializer(data, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"message": "Registro actualizado correctamente"})
+        return Response(
+            {
+                "error": "Error al actualizar el Registro",
+                "errors": serializer.errors,
+            },
+            status=400,
+        )
+
+    @action(detail=False, methods=["PUT"], url_path="change-password")
+    def change_password(self, request, pk=None):
+        serializer = self.get_serializer(
+            data=request.data, context={"request": request}
+        )
+
+        if serializer.is_valid():
+            serializer.save()
+            return Response(
+                {
+                    "message": "Contraseña actualizada correctamente",
+                    **serializer.data,
                 }
+            )
+        return Response(
+            {
+                "errors": "Error al actualizar la contraseña",
+                "errors": serializer.errors,
+            },
+            status=400,
+        )
 
-                # --- Internal logic check (Case-insensitive thanks to .upper()) ---
-                if "ADMINISTRADOR" in roles_uppercase:
-                    profile_data["avatar"] = {
-                        "url": user.avatar.url if user.avatar else None,
-                    }
-                    profile_data["email"] = user.email
+    @action(detail=True, methods=["PUT"], url_path="change-password-user")
+    def change_password_user(self, request, pk=None):
+        data: User = self.get_object(pk)
+        serializer = self.get_serializer(
+            data=request.data, context={"request": request}
+        )
 
-                # Prepare final response data
-                response_data = {
-                    "token": {
-                        "access": login_serializer.validated_data.get("access"),
-                        "refresh": login_serializer.validated_data.get("refresh"),
-                    },
-                    "user": {
-                        **user_serializer.data,
-                        **profile_data,
-                    },
+        if serializer.is_valid():
+            data.set_password(serializer.validated_data["newPassword"])
+
+            print(serializer.validated_data["newPassword"])
+            data.save()
+            return Response(
+                {
+                    "message": "Contraseña actualizada correctamente",
+                    **serializer.data,
                 }
+            )
+        return Response(
+            {
+                "errors": "Error al actualizar el registro",
+                "errors": serializer.errors,
+            },
+            status=400,
+        )
 
-                return Response(response_data, status=201)
+    @action(detail=False, url_name="select", methods=["get"], url_path="select")
+    def select(self, request):
+        queryset = self.filter_queryset(
+            User.objects.only("pk", "username").filter(is_active=True)
+        )
+        serializer = self.get_serializer(queryset, many=True)
 
-            # Client-facing error message in Spanish
-            return Response({"error": "Credenciales inválidas"}, status=400)
+        return Response(serializer.data)
 
-        # Client-facing error message in Spanish
-        return Response({"error": "Usuario o contraseña incorrectos"}, status=400)
+    # @action(
+    #     detail=False,
+    #     url_name="password-encrypt",
+    #     methods=["GET"],
+    #     url_path="password-encrypt",
+    # )
+    # def PASSWORD(self, request):
+    #     data = User.objects.all()
+
+    #     # for item in data:
+    #     #     usuario = User.objects.get(username=item.username)
+    #     #     usuario.set_password(item.password)
+    #     #     usuario.save()
+    #     # users = User.objects.filter(roles=None)
+    #     # for user in users:
+    #     #     if user.username != "admin":
+    #     #         alumno_role = Role.objects.get(name="ALUMNO")
+    #     #         user.roles.add(alumno_role)
+
+    #     return Response("exito papu")
