@@ -21,6 +21,7 @@ urlpatterns = [
     path("i18n/", include("django.conf.urls.i18n")),
     path("admin/", admin.site.urls),
     path(r"v1/", include("apps.api.users.routes")),
+    path(r"v1/", include("apps.api.auth.routes")),
     path(r"v1/", include("apps.base.routes")),
     path(r"v1/", include("apps.api.monitoring.routes")),
     # --- DOCUMENTACIÓN SWAGGER ---

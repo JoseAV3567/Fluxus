@@ -1,6 +1,10 @@
 "use client"
 
 import * as React from "react"
+// 1. Importamos el hook de Redux y tu selector
+import { useSelector } from "react-redux"
+import { selectCurrentPermissions } from "@/app/states/auth" // <-- Ajusta esta ruta a tu proyecto
+
 import {
   closestCenter,
   DndContext,
@@ -462,8 +466,7 @@ interface DataTableProps {
   onTimeBlockChange?: (block: string) => void
   onDownloadExcel?: () => void
   isDownloading?: boolean
-  
-  // NUEVAS PROPS PARA PAGINACIÓN DEL SERVIDOR
+
   pageCount?: number;
   pagination?: PaginationState;
   onPaginationChange?: OnChangeFn<PaginationState>;
@@ -488,8 +491,7 @@ export function DataTable({
   onTimeBlockChange,
   onDownloadExcel,
   isDownloading = false,
-  
-  // VALORES POR DEFECTO PARA PAGINACIÓN
+
   pageCount = -1,
   pagination,
   onPaginationChange,
@@ -511,14 +513,12 @@ export function DataTable({
   const [rowSelection, setRowSelection] = React.useState({})
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
   const [sorting, setSorting] = React.useState<SortingState>([])
-  
-  // PAGINACIÓN INTERNA (por si se usa la tabla sin control externo)
+
   const [internalPagination, setInternalPagination] = React.useState({
     pageIndex: 0,
     pageSize: 10,
   })
 
-  // Usamos la externa si existe, si no la interna
   const currentPagination = pagination ?? internalPagination
   const handlePaginationChange = onPaginationChange ?? setInternalPagination
 
@@ -598,15 +598,11 @@ export function DataTable({
   const keyPersonnelIds = React.useMemo<UniqueIdentifier[]>(() => keyPersonnel?.map(({ id }) => id) || [], [keyPersonnel])
   const focusDocumentsIds = React.useMemo<UniqueIdentifier[]>(() => focusDocuments?.map(({ id }) => id) || [], [focusDocuments])
 
-  // CONFIGURACIÓN DE LA TABLA
   const baseTableConfig = {
     state: { sorting, columnVisibility, rowSelection, columnFilters, pagination: currentPagination },
-    
-    // Server-side props
     manualPagination: manualPagination,
     pageCount: pageCount,
     onPaginationChange: handlePaginationChange,
-    
     getRowId: (row: any) => row.id?.toString() || Math.random().toString(),
     enableRowSelection: enableSelection,
     onRowSelectionChange: setRowSelection,
@@ -652,17 +648,22 @@ export function DataTable({
   const currentViewConfig = tabConfig.find(t => t.id === activeTab) || tabConfig[0]
   const currentTable = currentViewConfig.tableInstance
 
-  const isDownloadEnabled = React.useMemo(() => {
-    if (!startDate || !endDate) return false;
+  // 2. Extraemos los permisos de Redux
+  const permissions = useSelector(selectCurrentPermissions) || [];
+  const hasDownloadPermission = permissions.includes("Descarga"); // Validamos que el arreglo contenga 'Descarga'
 
+  // 3. Verificamos la regla de las fechas de forma separada
+  const hasValidDateRange = React.useMemo(() => {
+    if (!startDate || !endDate) return false;
     const start = new Date(startDate);
     const end = new Date(endDate);
-
     const diffInTime = end.getTime() - start.getTime();
     const diffInDays = Math.round(diffInTime / (1000 * 3600 * 24)) + 1;
-
     return diffInDays >= 16;
   }, [startDate, endDate]);
+
+  // 4. Combinamos ambas reglas para habilitar/deshabilitar el botón
+  const isDownloadEnabled = hasValidDateRange && hasDownloadPermission;
 
   const formatBlockName = (block: string) => {
     if (!block) return "";
@@ -713,12 +714,25 @@ export function DataTable({
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-64 text-sm font-medium">
-                Debes seleccionar un rango de fechas de <strong className="text-blue-600 dark:text-blue-400">al menos 16 días</strong> para habilitar la descarga del reporte.
+                {/* 5. Mensaje dinámico dependiendo de qué condición falta */}
+                {!hasDownloadPermission ? (
+                  <span className="text-destructive">
+                    No tienes permisos asignados para descargar reportes.
+                  </span>
+                ) : !hasValidDateRange ? (
+                  <span>
+                    Debes seleccionar un rango de fechas de <strong className="text-blue-600 dark:text-blue-400">al menos 16 días</strong> para habilitar la descarga del reporte.
+                  </span>
+                ) : (
+                  <span className="text-green-600 dark:text-green-400">
+                    Listo para descargar.
+                  </span>
+                )}
               </PopoverContent>
             </Popover>
           </div>
 
-          {/* --- FILTRO DE FECHA INICIO (Un solo clic) --- */}
+          {/* --- FILTRO DE FECHA INICIO --- */}
           <div className="flex items-center gap-1">
             <div className="relative">
               <Button
@@ -728,7 +742,7 @@ export function DataTable({
                 onClick={(e) => {
                   const input = e.currentTarget.nextElementSibling as HTMLInputElement;
                   if (input && typeof input.showPicker === 'function') {
-                    try { input.showPicker(); } catch(err) {}
+                    try { input.showPicker(); } catch (err) { }
                   } else if (input) {
                     input.focus();
                   }
@@ -760,7 +774,7 @@ export function DataTable({
             )}
           </div>
 
-          {/* --- FILTRO DE FECHA FIN (Un solo clic) --- */}
+          {/* --- FILTRO DE FECHA FIN --- */}
           <div className="flex items-center gap-1">
             <div className="relative">
               <Button
@@ -770,7 +784,7 @@ export function DataTable({
                 onClick={(e) => {
                   const input = e.currentTarget.nextElementSibling as HTMLInputElement;
                   if (input && typeof input.showPicker === 'function') {
-                    try { input.showPicker(); } catch(err) {}
+                    try { input.showPicker(); } catch (err) { }
                   } else if (input) {
                     input.focus();
                   }
@@ -802,7 +816,7 @@ export function DataTable({
             )}
           </div>
 
-          {/* --- FILTRO DE BLOQUE HORARIO (Un solo clic) --- */}
+          {/* --- FILTRO DE BLOQUE HORARIO --- */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="cursor-pointer">
@@ -827,12 +841,12 @@ export function DataTable({
               <DropdownMenuItem onClick={() => onTimeBlockChange?.("todos")} className="cursor-pointer">
                 Todos los bloques
               </DropdownMenuItem>
-              
+
               {timeBlock && (
                 <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem 
-                    onClick={() => onTimeBlockChange?.("")} 
+                  <DropdownMenuItem
+                    onClick={() => onTimeBlockChange?.("")}
                     className="cursor-pointer text-muted-foreground justify-center focus:text-destructive"
                   >
                     Limpiar filtro
@@ -842,7 +856,7 @@ export function DataTable({
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {/* --- COLUMNAS (EXISTENTE) --- */}
+          {/* --- COLUMNAS --- */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="cursor-pointer">

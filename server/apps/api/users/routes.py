@@ -1,27 +1,15 @@
-from django.urls import path
-from rest_framework_simplejwt.views import (
-    TokenBlacklistView,
-    TokenRefreshView,
-    TokenVerifyView,
-)
+from rest_framework.routers import DefaultRouter
 
-from apps.api.users.controllers.user import Login
+from apps.api.users.controllers.user import *
+from apps.api.users.controllers.permission import *
 
-urlpatterns = [
-    path("login/", Login.as_view(), name="login"),
-    path(
-        "refresh/",
-        TokenRefreshView.as_view(),
-        name="token_refresh",
-    ),
-    path(
-        "verify/",
-        TokenVerifyView.as_view(),
-        name="token_verify",
-    ),
-    path(
-        "blacklist/",
-        TokenBlacklistView.as_view(),
-        name="token_blacklist",
-    ),
-]
+from apps.api.users.controllers.roles import *
+
+
+router = DefaultRouter()
+
+router.register(r"roles", RoleController, basename="roles")
+router.register(r"users", UserController, basename="users")
+router.register(r"permission", PermissionController, basename="permission")
+
+urlpatterns = router.urls

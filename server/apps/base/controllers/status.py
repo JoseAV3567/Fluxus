@@ -1,19 +1,18 @@
 # apps/api/base/views.py (o controllers.py)
 from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema, extend_schema_view
+from rest_framework.decorators import action
 
 from apps.base.viewsets import GenericViewSet
 from apps.base.models import Status
-from apps.base.serializers import StatusSerializer
+from apps.base.serializers import *
 
 
 @extend_schema(tags=["Status"])
 class StatusController(GenericViewSet):
     model = Status
     search_fields = ["id", "name", "description"]
-    serializers = {
-        "default": StatusSerializer,
-    }
+    serializers = {"default": StatusSerializer, "select": StatusSelectSerializer}
 
     def retrieve(self, request, pk=None):
         data = self.get_object(pk)
@@ -71,3 +70,10 @@ class StatusController(GenericViewSet):
                 },
                 status=400,
             )
+
+    @action(detail=False, url_name="select", methods=["get"], url_path="select")
+    def select(self, request):
+        queryset = self.filter_queryset(Status.objects.only("pk", "name"))
+        serializer = self.get_serializer(queryset, many=True)
+
+        return Response(serializer.data)

@@ -38,6 +38,9 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 # EMAIL_HOST_USER = 'tu_correo@gmail.com'
 # EMAIL_HOST_PASSWORD = 'tu_contraseña_de_aplicación'
 
+TIME_ZONE = "America/Mexico_City"
+
+# Esto le dice a Django que sí use las zonas horarias
 USE_TZ = True
 # -*- Apps & Middleware -*-
 

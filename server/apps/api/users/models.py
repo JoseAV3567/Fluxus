@@ -6,15 +6,17 @@ from django.contrib.auth.models import (
     PermissionsMixin,
 )
 from django.utils.translation import gettext_lazy as _
+from django.core.exceptions import ValidationError
+from django.utils import timezone  # <-- IMPORTANTE: Agregado para el método save
+from django.apps import apps       # <-- IMPORTANTE: Agregado para el método save
+
 from apps.base.models import Status
 from .utils import user_profile_path
 from .mixins import UserBehaviorMixin
-from django.core.exceptions import ValidationError
 
 
 class Permiso(models.Model):
     nombre = models.CharField(max_length=255, db_column="nombre")
-    # models.py
     estatus = models.ForeignKey(
         Status,
         on_delete=models.PROTECT,
@@ -77,7 +79,6 @@ class UserManager(BaseUserManager):
 
 # ---> Heredamos de UserBehaviorMixin <---
 class User(UserBehaviorMixin, AbstractBaseUser, PermissionsMixin):
-    # ... your fields ...
     username = models.CharField(max_length=255, unique=True, db_column="nombre")
     email = models.EmailField(max_length=255, unique=True, db_column="email")
 
@@ -125,6 +126,22 @@ class User(UserBehaviorMixin, AbstractBaseUser, PermissionsMixin):
     class Meta:
         db_table = "FLUXUS_CAT_USUARIOS"
         managed = True
+
+    # ---> MÉTODO SAVE MODIFICADO PARA INICIALIZAR CONTRASEÑA E HISTORIAL <---
+    def save(self, *args, **kwargs):
+        es_nuevo = self.pk is None  # Detectamos si es la primera vez que se guarda
+
+        # 1. Aseguramos que la fecha del último cambio no sea nula al crear
+        if not self.password_last_changed:
+            self.password_last_changed = timezone.now()
+
+        # 2. Guardamos el usuario normalmente para que Django le asigne un 'pk' (ID)
+        super().save(*args, **kwargs)
+
+        # 3. Si es un usuario nuevo, guardamos su contraseña inicial en el historial
+        if es_nuevo and self.password:
+            PasswordHistory = apps.get_model("users", "PasswordHistory")
+            PasswordHistory.objects.create(user=self, password=self.password)
 
 
 # ---> Heredamos Historial de contraseñas <---
