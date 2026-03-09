@@ -6,6 +6,7 @@ import { ProtectedRoute, PublicRoute } from '@/api/autGuards'
 const SiteMonitor = lazy(() => import('@/pages/monitor-site/page'))
 const Login = lazy(() => import('@/pages/sign-in/page'))
 const Users = lazy(() => import('@/pages/users/page'))
+const UsersAdd = lazy(() => import('@/pages/users/pageAdd'))
 const Catalogos = lazy(() => import('@/pages/tasks/page'))
 
 export interface RouteConfig {
@@ -29,7 +30,6 @@ export const routes: RouteConfig[] = [
       },
     ]
   },
-
   {
     path: "/",
     element: <ProtectedRoute />,
@@ -43,16 +43,40 @@ export const routes: RouteConfig[] = [
 
   {
     path: "/",
-    element: <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']} />,
+    element: <ProtectedRoute allowedRoles={['ADMINISTRADOR', 'SUPER_ADMIN']} />,
     children: [
+      // ... dentro de routes
       {
-        path: "users-cat",
-        element: <Users />
+        path: "users-cat", // Padre principal
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "", // Esto carga en /users-cat
+            element: <Users />
+          },
+          {
+            path: "add", // Esto carga en /users-cat/add (se suma al padre)
+            element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
+            children: [
+              {
+                path: "", // Ya no repitas "users-cat/add" aquí
+                element: <UsersAdd />
+              }
+            ]
+          },
+          {
+            path: "edit/:id", // Esto carga en /users-cat/edit/:id
+            element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+            children: [
+              {
+                path: "",
+                element: <UsersAdd />
+              }
+            ]
+          }
+        ]
       },
-      {
-        path: "cat-status",
-        element: <Catalogos />
-      },
+
     ]
   }
 ];

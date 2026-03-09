@@ -14,3 +14,14 @@ class StatusSerializer(ModelSerializer):
         model = Status
         fields = "__all__"
 
+
+class StatusSelectSerializer(ModelSerializer):
+    def to_representation(self, instance: Status):
+        return {
+            "label": instance.name,
+            "value": instance.pk,
+        }
+
+    class Meta:
+        model = Status
+        fields = ("id", "name")

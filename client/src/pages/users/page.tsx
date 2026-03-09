@@ -1,88 +1,82 @@
-"use client"
-
-import { useState } from "react"
+import * as React from "react"
+import { type ColumnFiltersState } from "@tanstack/react-table"
 import { BaseLayout } from "@/components/layouts/base-layout"
-import { StatCards } from "./components/stat-cards"
 import { DataTable } from "./components/data-table"
-
-import initialUsersData from "./data.json"
-
-interface User {
-  id: number
-  name: string
-  email: string
-  avatar: string
-  role: string
-  plan: string
-  billing: string
-  status: string
-  joinedDate: string
-  lastLogin: string
-}
-
-interface UserFormValues {
-  name: string
-  email: string
-  role: string
-  plan: string
-  billing: string
-  status: string
-}
+import {
+  useGetUsersQuery,
+  useGetPermissionsSelectQuery,
+  useGetRolesSelectQuery
+} from '@/services/users.services'
+import { useGetStatusSelectQuery } from '@/services/base.services'
 
 export default function UsersPage() {
-  const [users, setUsers] = useState<User[]>(initialUsersData)
+  const [pagination, setPagination] = React.useState({ pageIndex: 0, pageSize: 10 })
+  const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
+  console.log(columnFilters)
 
-  const generateAvatar = (name: string) => {
-    const names = name.split(" ")
-    if (names.length >= 2) {
-      return `${names[0][0]}${names[1][0]}`.toUpperCase()
+  const [globalFilter, setGlobalFilter] = React.useState("")
+
+  const queryParams = React.useMemo(() => {
+    const params: Record<string, any> = {
+      page: pagination.pageIndex + 1,
+      page_size: pagination.pageSize,
     }
-    return name.substring(0, 2).toUpperCase()
-  }
-
-  const handleAddUser = (userData: UserFormValues) => {
-    const newUser: User = {
-      id: Math.max(...users.map(u => u.id)) + 1,
-      name: userData.name,
-      email: userData.email,
-      avatar: generateAvatar(userData.name),
-      role: userData.role,
-      plan: userData.plan,
-      billing: userData.billing,
-      status: userData.status,
-      joinedDate: new Date().toISOString().split('T')[0],
-      lastLogin: new Date().toISOString().split('T')[0],
+    if (globalFilter) {
+      params.search = globalFilter
     }
-    setUsers(prev => [newUser, ...prev])
-  }
 
-  const handleDeleteUser = (id: number) => {
-    setUsers(prev => prev.filter(user => user.id !== id))
-  }
+    columnFilters.forEach((filter) => {
+      const values = filter.value as (string | number)[]
 
-  const handleEditUser = (user: User) => {
-    // For now, just log the user to edit
-    // In a real app, you'd open an edit dialog
-    console.log("Edit user:", user)
+      if (values && values.length > 0) {
+        if (filter.id === "roles") params.roles__name = values.join(",")
+        if (filter.id === "permissions") params.roles__permisos__nombre = values.join(",")
+        if (filter.id === "status_name") params.estatus__name = values.join(",")
+      }
+    })
+
+    return params
+  }, [pagination, columnFilters, globalFilter])
+
+  // ACTUALIZACIÓN AQUÍ: Extraemos 'refetch' y forzamos la recarga al volver a esta vista
+  const { data, isLoading, refetch } = useGetUsersQuery(queryParams, {
+    refetchOnMountOrArgChange: true, // Ignora la caché si vuelves de editar/crear
+  })
+  
+  console.log(queryParams)
+
+  const { data: permissionsData } = useGetPermissionsSelectQuery({})
+  const { data: rolesData } = useGetRolesSelectQuery({})
+  const { data: statusData } = useGetStatusSelectQuery({})
+
+  const users = data?.data || []
+  const pageCount = data?.pagination?.end_page || -1
+
+  // Función de ejemplo por si tienes un botón de eliminar en la tabla
+  const handleDeleteSuccess = () => {
+    refetch() // Recarga la tabla manualmente después de cualquier acción interna
   }
 
   return (
-    <BaseLayout 
-      title="Users" 
-      description="Manage your users and their permissions"
-    >
+    <BaseLayout title="Users" description="Manage your users and their permissions">
       <div className="flex flex-col gap-4">
-        {/* <div className="@container/main px-4 lg:px-6">
-          <StatCards />
-        </div> */}
-        
         <div className="@container/main px-4 lg:px-6 mt-8 lg:mt-2">
-         
-          <DataTable 
+          <DataTable
             users={users}
-            onDeleteUser={handleDeleteUser}
-            onEditUser={handleEditUser}
-            onAddUser={handleAddUser}
+            pageCount={pageCount}
+            pagination={pagination}
+            onPaginationChange={setPagination}
+            isLoading={isLoading}
+            columnFilters={columnFilters}
+            onColumnFiltersChange={setColumnFilters}
+            globalFilter={globalFilter}
+            onGlobalFilterChange={setGlobalFilter}
+            roleOptions={rolesData || []}
+            permissionOptions={permissionsData || []}
+            statusOptions={statusData || []}
+            // Si tu DataTable o columnas necesitan disparar la recarga (ej. al borrar), 
+            // puedes pasarles la función de recarga:
+            // onActionSuccess={refetch} 
           />
         </div>
       </div>

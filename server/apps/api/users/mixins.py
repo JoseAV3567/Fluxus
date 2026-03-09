@@ -14,14 +14,37 @@ class UserBehaviorMixin:
     def avatar_url(self):
         return self.avatar.url if self.avatar else None
 
+    # -*- PROPIEDAD GLOBAL PARA EL INICIO DE SESIÓN -*-
+    @property
+    def is_active(self):
+        """
+        Django usa esta propiedad internamente para permitir el inicio de sesión.
+        Si esto devuelve False, el usuario NO podrá iniciar sesión, sea quien sea.
+        """
+        if not self.estatus:
+            return False
+
+        estatus_usuario_limpio = (
+            unicodedata.normalize("NFKD", self.estatus.name)
+            .encode("ASCII", "ignore")
+            .decode("utf-8")
+            .lower()
+        )
+        return estatus_usuario_limpio == "activo"
+
     # -*- LÓGICA DE ACCESO AL PANEL (is_staff) -*-
     @property
     def is_staff(self):
+        # 1. REGLA DE ORO: Si el usuario no está "Activo", nadie entra (ni el superusuario).
+        if not self.is_active:
+            return False
+
+        # 2. Si está activo y es superusuario, entra directo.
         if self.is_superuser:
             return True
 
+        # 3. Si no es superusuario, debe tener el rol "administrador" y ese rol también debe estar activo.
         for role in self.roles.all():
-            # -*- Normalizamos el nombre del rol -*-
             nombre_rol_limpio = (
                 unicodedata.normalize("NFKD", role.name)
                 .encode("ASCII", "ignore")
@@ -30,7 +53,6 @@ class UserBehaviorMixin:
             )
 
             if nombre_rol_limpio == "administrador":
-                # -*- Validamos el estatus del rol -*-
                 if role.estatus:
                     nombre_estatus_limpio = (
                         unicodedata.normalize("NFKD", role.estatus.name)
@@ -43,6 +65,8 @@ class UserBehaviorMixin:
                         return True
 
         return False
+
+    # ... (El resto de tus métodos get_all_custom_permissions, has_perm, etc. se quedan igual)
 
     # -*- HELPER DE NORMALIZACIÓN -*-
     def get_all_custom_permissions(self):
