@@ -8,6 +8,8 @@ const Login = lazy(() => import('@/pages/sign-in/page'))
 const Users = lazy(() => import('@/pages/users/page'))
 const UsersAdd = lazy(() => import('@/pages/users/pageAdd'))
 const Catalogos = lazy(() => import('@/pages/tasks/page'))
+const ForgotPassword = lazy(() => import('@/pages/forgot-password/page'))
+
 
 export interface RouteConfig {
   path: string
@@ -27,6 +29,16 @@ export const routes: RouteConfig[] = [
       {
         path: "login",
         element: <Login />
+      },
+    ]
+  },
+  {
+    path: "/",
+    element: <PublicRoute />,
+    children: [
+      {
+        path: "forgot-password",
+        element: <ForgotPassword />
       },
     ]
   },

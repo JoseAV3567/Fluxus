@@ -7,7 +7,10 @@ from apps.api.users.filters import UserFilter
 from apps.api.users.models import User
 from apps.api.users.serializers import *
 from apps.base.viewsets import GenericViewSet
+from django.utils import timezone
+from apps.api.users.models import PasswordHistory
 
+# ... tu código actual del UserController ...
 
 @extend_schema(tags=["Users"])
 class UserController(GenericViewSet):
@@ -140,3 +143,49 @@ class UserController(GenericViewSet):
         serializer = self.get_serializer(queryset, many=True)
 
         return Response(serializer.data)
+
+
+    @action(detail=True, methods=["POST"], url_path="reset-default")
+    def reset_default_password(self, request, pk=None):
+        """Asigna una contraseña genérica por defecto."""
+        user = self.get_object(pk)
+        nuevo_pass = f"{user.username}Fluxus{user.id}"
+
+        # Aplicamos la misma lógica que tenías en el admin
+        user.set_password(nuevo_pass, check_history=False) 
+        user.save()
+
+        return Response(
+            {
+                "message": "Contraseña reseteada correctamente",
+                "new_password": nuevo_pass
+            },
+            status=200
+        )
+
+    @action(detail=True, methods=["POST"], url_path=r"restore-history/(?P<history_id>\d+)")
+    def restore_history(self, request, pk=None, history_id=None):
+        """Restaura una contraseña desde el historial usando el history_id."""
+        try:
+            user = self.get_object(pk)
+            history_item = PasswordHistory.objects.get(pk=history_id, user=user)
+
+            # Guardamos la actual en el historial antes de pisarla
+            if user.password:
+                PasswordHistory.objects.create(user=user, password=user.password)
+
+            # Restauramos el hash directo
+            user.password = history_item.password
+            user.password_last_changed = timezone.now()
+            user.save()
+
+            # Limpiamos el historial viejo (dejamos solo 5)
+            last_five = PasswordHistory.objects.filter(user=user).order_by("-date_created").values_list("id", flat=True)[:5]
+            PasswordHistory.objects.filter(user=user).exclude(id__in=last_five).delete()
+
+            return Response({"message": "Contraseña restaurada exitosamente desde el historial"}, status=200)
+            
+        except PasswordHistory.DoesNotExist:
+            return Response({"error": "El registro de historial no existe para este usuario"}, status=404)
+        except Exception as e:
+            return Response({"error": f"Error al restaurar: {str(e)}"}, status=400)

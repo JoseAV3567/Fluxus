@@ -1,7 +1,6 @@
 import { type ColumnDef } from "@tanstack/react-table"
-import { EllipsisVertical, Pencil, Trash2 } from "lucide-react"
+import { EllipsisVertical, Pencil, Trash2, RotateCcw, History } from "lucide-react"
 
-// 💡 Añadimos AvatarImage a las importaciones
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -13,13 +12,17 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuPortal,
+  DropdownMenuSubContent,
 } from "@/components/ui/dropdown-menu"
 
 export interface User {
   id: number
   username: string
   email: string
-  avatar: string | null // 💡 Ajustado para reflejar que puede ser null según tu JSON
+  avatar: string | null
   roles: string[]
   permissions: string[]
   is_active: boolean
@@ -28,6 +31,7 @@ export interface User {
   expiration_status: string
   status_name: string
   is_superuser: boolean
+  password_history?: { id: number; date_created: string }[]
 }
 
 const pastelColors = [
@@ -67,9 +71,11 @@ export const getUniqueBadgeColor = (text: string, colIndex: number, rowIndex: nu
 interface ColumnActions {
   navigate: (path: string) => void
   onDeleteUser?: (id: number) => void
+  onResetPassword?: (id: number) => void
+  onRestoreHistory?: (userId: number, historyId: number) => void
 }
 
-export const getColumns = ({ navigate, onDeleteUser }: ColumnActions): ColumnDef<User>[] => [
+export const getColumns = ({ navigate, onDeleteUser, onResetPassword, onRestoreHistory }: ColumnActions): ColumnDef<User>[] => [
   {
     id: "select",
     header: ({ table }) => (
@@ -99,7 +105,6 @@ export const getColumns = ({ navigate, onDeleteUser }: ColumnActions): ColumnDef
       return (
         <div className="flex items-center gap-3">
           <Avatar className="h-8 w-8 shrink-0">
-            {/* 💡 Agregamos el AvatarImage aquí */}
             {user.avatar && (
               <AvatarImage src={user.avatar} alt={`Avatar de ${user.username}`} className="object-cover" />
             )}
@@ -211,6 +216,8 @@ export const getColumns = ({ navigate, onDeleteUser }: ColumnActions): ColumnDef
     header: "Actions",
     cell: ({ row }) => {
       const user = row.original
+      const history = user.password_history || []
+
       return (
         <div className="flex items-center gap-2">
           <Button
@@ -229,25 +236,54 @@ export const getColumns = ({ navigate, onDeleteUser }: ColumnActions): ColumnDef
                 <span className="sr-only">More actions</span>
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem className="cursor-pointer">
-                View Details
-              </DropdownMenuItem>
-              <DropdownMenuItem className="cursor-pointer">
-                Send Email
-              </DropdownMenuItem>
-              <DropdownMenuItem className="cursor-pointer">
-                Reset Password
-              </DropdownMenuItem>
+            <DropdownMenuContent align="end" className="w-56">
+
+
               <DropdownMenuSeparator />
+
+              {/* BOTÓN RESET DEFAULT */}
               <DropdownMenuItem
-                variant="destructive"
-                className="cursor-pointer"
-                onClick={() => onDeleteUser?.(user.id)}
+                className="cursor-pointer text-orange-600 font-medium focus:text-orange-700"
+                onClick={() => onResetPassword?.(user.id)}
               >
-                <Trash2 className="mr-2 size-4" />
-                Delete User
+                Resetear Clave a Default
               </DropdownMenuItem>
+
+              <DropdownMenuSeparator />
+
+              {/* 💡 SUBMENÚ PARA EL HISTORIAL (LA MEJORA VISUAL) */}
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger className="cursor-pointer">
+                  <RotateCcw className="mr-2 size-4" />
+                  <span>Restaurar Historial</span>
+                </DropdownMenuSubTrigger>
+                <DropdownMenuPortal>
+                  <DropdownMenuSubContent className="w-48">
+                    {history.length > 0 ? (
+                      history.map((item) => {
+                        const fecha = new Date(item.date_created).toLocaleDateString("es-MX", {
+                          day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+                        })
+                        return (
+                          <DropdownMenuItem
+                            key={item.id}
+                            className="cursor-pointer text-xs flex items-center"
+                            onClick={() => onRestoreHistory?.(user.id, item.id)}
+                          >
+                            <History className="mr-2 size-3 text-muted-foreground" />
+                            {fecha}
+                          </DropdownMenuItem>
+                        )
+                      })
+                    ) : (
+                      <div className="px-2 py-3 text-xs text-muted-foreground italic text-center">
+                        Sin historial previo
+                      </div>
+                    )}
+                  </DropdownMenuSubContent>
+                </DropdownMenuPortal>
+              </DropdownMenuSub>
+              <DropdownMenuSeparator />
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

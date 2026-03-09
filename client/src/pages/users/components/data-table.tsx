@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react"
-import { useNavigate } from "react-router-dom" // IMPORTANTE
+import { useNavigate } from "react-router-dom"
 import {
   type ColumnFiltersState,
   type SortingState,
@@ -36,6 +36,8 @@ interface DataTableProps {
   onGlobalFilterChange: OnChangeFn<string> 
   onDeleteUser?: (id: number) => void
   onAddUser?: (userData: any) => void
+  onResetPassword?: (id: number) => void                        
+  onRestoreHistory?: (userId: number, historyId: number) => void  
   roleOptions?: FilterOption[]
   permissionOptions?: FilterOption[]
   statusOptions?: FilterOption[]
@@ -53,21 +55,22 @@ export function DataTable({
   onGlobalFilterChange,
   onDeleteUser,
   onAddUser,
+  onResetPassword,   
+  onRestoreHistory,  
   roleOptions = [],
   permissionOptions = [],
   statusOptions = []
 }: DataTableProps) {
-  const navigate = useNavigate() // Inicializamos el hook de navegación
+  const navigate = useNavigate() 
   const [sorting, setSorting] = useState<SortingState>([])
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({})
   const [rowSelection, setRowSelection] = useState({})
 
   const tableData = useMemo(() => users, [users])
 
-  // Inyectamos 'navigate' y 'onDeleteUser' a las columnas
   const columns = useMemo(
-    () => getColumns({ navigate, onDeleteUser }),
-    [navigate, onDeleteUser] 
+    () => getColumns({ navigate, onDeleteUser, onResetPassword, onRestoreHistory }),
+    [navigate, onDeleteUser, onResetPassword, onRestoreHistory] 
   )
 
   const table = useReactTable({

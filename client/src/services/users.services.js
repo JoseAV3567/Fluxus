@@ -26,7 +26,6 @@ export const UsersApiSlice = apiSliceWithRefresh.injectEndpoints({
       }),
     }),
 
-
     postUser: builder.mutation({
       query: (body) => ({
         url: `/users/`,
@@ -42,14 +41,22 @@ export const UsersApiSlice = apiSliceWithRefresh.injectEndpoints({
       }),
     }),
 
-    // getExcelReportByDate: builder.query({
-    //   query: (params) => ({
-    //     url: "/humidity-temperature/download-report-by-date/",
-    //     params,
-    //     method: "GET",
-    //     responseType: "blob",
-    //   }),
-    // }),
+    // 💡 AQUÍ VAN TUS DOS NUEVAS MUTACIONES PARA LAS CONTRASEÑAS
+    resetDefaultPassword: builder.mutation({
+      query: (userId) => ({
+        url: `/users/${userId}/reset-default/`,
+        method: "POST",
+      }),
+    }),
+
+    restorePasswordHistory: builder.mutation({
+      query: ({ userId, historyId }) => ({
+        url: `/users/${userId}/restore-history/${historyId}/`,
+        method: "POST",
+      }),
+    }),
+
+    // getExcelReportByDate: builder.query({ ... })
   }),
 });
 
@@ -60,9 +67,13 @@ export const {
   useGetUsersQuery,
   useGetPermissionsSelectQuery,
   useGetRolesSelectQuery,
-  usePostUserMutation, // <--- AHORA EXPORTAMOS EL HOOK DE MUTACIÓN
+  usePostUserMutation, 
   useGetUserByIdQuery,
   usePutUserMutation,
+  
+  // 💡 Y EXPORTAMOS LOS HOOKS AQUÍ ABAJO
+  useResetDefaultPasswordMutation,
+  useRestorePasswordHistoryMutation,
 } = UsersApiSlice;
 
 export default UsersApiSlice;
