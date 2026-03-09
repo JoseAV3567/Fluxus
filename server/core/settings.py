@@ -24,7 +24,21 @@ CORS_EXPOSE_HEADERS = ["Content-Disposition"]
 CRISPY_TEMPLATE_PACK = "unfold_crispy"
 
 CRISPY_ALLOWED_TEMPLATE_PACKS = ["unfold_crispy"]
+#  -*- Zona horaria  -*-
+TIME_ZONE = "America/Mexico_City"
 
+#  -*- Para pruebas locales -*-
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+#  -*- Para producción  -*-
+# EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+# EMAIL_HOST = 'smtp.gmail.com' # o tu proveedor (SendGrid, Mailgun, etc.)
+# EMAIL_PORT = 587
+# EMAIL_USE_TLS = True
+# EMAIL_HOST_USER = 'tu_correo@gmail.com'
+# EMAIL_HOST_PASSWORD = 'tu_contraseña_de_aplicación'
+
+USE_TZ = True
 # -*- Apps & Middleware -*-
 
 DJANGO_APPS = [
