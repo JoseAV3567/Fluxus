@@ -38,7 +38,11 @@ export default function UsersPage() {
     return params
   }, [pagination, columnFilters, globalFilter])
 
-  const { data, isLoading } = useGetUsersQuery(queryParams)
+  // ACTUALIZACIÓN AQUÍ: Extraemos 'refetch' y forzamos la recarga al volver a esta vista
+  const { data, isLoading, refetch } = useGetUsersQuery(queryParams, {
+    refetchOnMountOrArgChange: true, // Ignora la caché si vuelves de editar/crear
+  })
+  
   console.log(queryParams)
 
   const { data: permissionsData } = useGetPermissionsSelectQuery({})
@@ -47,6 +51,11 @@ export default function UsersPage() {
 
   const users = data?.data || []
   const pageCount = data?.pagination?.end_page || -1
+
+  // Función de ejemplo por si tienes un botón de eliminar en la tabla
+  const handleDeleteSuccess = () => {
+    refetch() // Recarga la tabla manualmente después de cualquier acción interna
+  }
 
   return (
     <BaseLayout title="Users" description="Manage your users and their permissions">
@@ -65,6 +74,9 @@ export default function UsersPage() {
             roleOptions={rolesData || []}
             permissionOptions={permissionsData || []}
             statusOptions={statusData || []}
+            // Si tu DataTable o columnas necesitan disparar la recarga (ej. al borrar), 
+            // puedes pasarles la función de recarga:
+            // onActionSuccess={refetch} 
           />
         </div>
       </div>

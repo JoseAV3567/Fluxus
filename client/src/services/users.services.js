@@ -26,6 +26,7 @@ export const UsersApiSlice = apiSliceWithRefresh.injectEndpoints({
       }),
     }),
 
+
     postUser: builder.mutation({
       query: (body) => ({
         url: `/users/`,
@@ -36,7 +37,7 @@ export const UsersApiSlice = apiSliceWithRefresh.injectEndpoints({
     putUser: builder.mutation({
       query: ({ id, data }) => ({
         url: `/users/${id}/`,
-        method: "PATCH",
+        method: "PATCH", 
         body: data,
       }),
     }),

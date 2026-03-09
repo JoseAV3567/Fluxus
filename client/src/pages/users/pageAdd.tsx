@@ -21,11 +21,10 @@ import { Upload, User, Save, PlusCircle, RotateCcw } from "lucide-react"
 import { useRef, useState, useEffect, useMemo } from "react"
 import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
-import { useNavigate, useParams } from "react-router-dom" // <-- Añadimos useParams
+import { useNavigate, useParams } from "react-router-dom"
 import { showSuccessAlert, showErrorAlert } from "@/components/ui/alerts"
 
 // --- ESQUEMA DINÁMICO ---
-// Lo convertimos en una función para hacer la contraseña obligatoria SOLO si estamos creando
 const getUserSchema = (isEditMode: boolean) => {
   return z.object({
     username: z.string().min(1, "EL NOMBRE ES OBLIGATORIO"),
@@ -33,14 +32,12 @@ const getUserSchema = (isEditMode: boolean) => {
     password: z.string().optional(),
     confirmPassword: z.string().optional(),
     roles: z.array(z.string()).min(1, "DEBES SELECCIONAR AL MENOS UN PERMISO"),
-    estatus: z.string().optional(),
+    estatus: z.string().min(1, "EL ESTATUS ES OBLIGATORIO"),
     isSuperuser: z.boolean(),
   }).superRefine((data, ctx) => {
-    // Si estamos creando y no hay password
     if (!isEditMode && (!data.password || data.password.length === 0)) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: "LA CONTRASEÑA ES OBLIGATORIA", path: ["password"] });
     }
-    // Si hay password (ya sea creando o editando), validamos las reglas
     if (data.password) {
       if (data.password.length < 8) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "MÍNIMO 8 CARACTERES", path: ["password"] });
       if (!/[A-Z]/.test(data.password)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "DEBE TENER UNA MAYÚSCULA", path: ["password"] });
@@ -83,11 +80,11 @@ export default function UserSettingsPage() {
   const { data: statusData = [] } = useGetStatusSelectQuery({})
 
   // Hacemos fetch del usuario SOLO si estamos en modo edición (skip: !isEditMode)
-  const { data: userDataResponse, isLoading: isFetchingUser } = useGetUserByIdQuery(id)
+  const { data: userDataResponse, isLoading: isFetchingUser } = useGetUserByIdQuery(id, { skip: !isEditMode })
 
-  // Mutaciones para Crear o Editar
-  const [postUser, { isLoading: isCreating, isSuccess: isPostSuccess, isError: isPostError, error: postError }] = usePostUserMutation()
-  const [putUser, { isLoading: isUpdating, isSuccess: isPutSuccess, isError: isPutError, error: putError }] = usePutUserMutation()
+  // Mutaciones para Crear o Editar (Optimizadas sin extraer isSuccess/isError)
+  const [postUser, { isLoading: isCreating }] = usePostUserMutation()
+  const [putUser, { isLoading: isUpdating }] = usePutUserMutation()
 
   const isSaving = isCreating || isUpdating
 
@@ -116,40 +113,7 @@ export default function UserSettingsPage() {
     }
   }, [isEditMode, userDataResponse, form])
 
-
-  // --- VIGILANTES DE ÉXITO ---
-  useEffect(() => {
-    if (isPostSuccess || isPutSuccess) {
-      showSuccessAlert(
-        '¡Guardado exitoso!',
-        isEditMode ? 'El usuario se actualizó correctamente.' : 'El usuario se registró correctamente en el sistema.'
-      ).then(() => {
-        if (submitType === 'save') {
-          navigate("/users-cat/")
-        } else if (submitType === 'create_another') {
-          // Si estaba editando y le da a crear otro, lo mandamos a la ruta de creación
-          if (isEditMode) {
-            navigate("/users-cat/add")
-          } else {
-            form.reset()
-            resetImage()
-          }
-        }
-      })
-    }
-  }, [isPostSuccess, isPutSuccess, submitType, navigate, form, isEditMode])
-
-  // --- VIGILANTES DE ERROR ---
-  useEffect(() => {
-    if (isPostError || isPutError) {
-      const currentError = isPostError ? postError : putError
-      const errorMessage = (currentError as any)?.data?.message || 'No se pudo guardar la información. Revisa los datos y vuelve a intentarlo.'
-      showErrorAlert('¡Ups! Algo falló', errorMessage)
-    }
-  }, [isPostError, isPutError, postError, putError])
-
-
-  // --- FUNCIÓN ONSUBMIT ---
+  // --- FUNCIÓN ONSUBMIT (Optimizada) ---
   async function onSubmit(data: UserFormValues) {
     const formData = new FormData()
     formData.append('username', data.username)
@@ -163,12 +127,36 @@ export default function UserSettingsPage() {
     data.roles.forEach((roleId) => formData.append('roles', roleId))
     if (avatarFile) formData.append('avatar', avatarFile)
 
-    // Decidimos qué mutación lanzar según la URL
-    if (isEditMode) {
-      // Asumiendo que tu usePutUserMutation recibe { id, data }
-      putUser({ id, data: formData })
-    } else {
-      postUser(formData)
+    try {
+      // Usamos .unwrap() para manejar el éxito o error directamente como promesas
+      if (isEditMode) {
+        await putUser({ id, data: formData }).unwrap()
+      } else {
+        await postUser(formData).unwrap()
+      }
+
+      // --- FLUJO DE ÉXITO ---
+      await showSuccessAlert(
+        '¡Guardado exitoso!',
+        isEditMode ? 'El usuario se actualizó correctamente.' : 'El usuario se registró correctamente en el sistema.'
+      )
+
+      if (submitType === 'save') {
+        navigate("/users-cat/")
+      } else if (submitType === 'create_another') {
+        if (isEditMode) {
+          navigate("/users-cat/add")
+        } else {
+          form.reset()
+          resetImage()
+        }
+      }
+      // Si es 'continue_editing', no hacemos nada, se queda en la vista actual
+
+    } catch (error: any) {
+      // --- FLUJO DE ERROR ---
+      const errorMessage = error?.data?.message || 'No se pudo guardar la información. Revisa los datos y vuelve a intentarlo.'
+      showErrorAlert('¡Ups! Algo falló', errorMessage)
     }
   }
 
