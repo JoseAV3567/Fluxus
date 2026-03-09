@@ -14,6 +14,7 @@ class UserController(GenericViewSet):
     model = User
     filterset_class = UserFilter
     # permission_classes = [IsAdminUser | OrReadSelect]
+
     serializers = {
         "default": UserSerializer,
         "list": UserListSerializer,
@@ -21,6 +22,7 @@ class UserController(GenericViewSet):
         "partial_update": UserDefaultSerializer,
         "retrieve": UserDefaultSerializer,
     }
+
     search_fields = [
         "id",
         "username",
@@ -28,8 +30,10 @@ class UserController(GenericViewSet):
     ]
 
     def get_queryset(self):
-        # El prefetch_related carga todo el historial de contraseñas en 1 sola consulta extra
-        return User.objects.all().prefetch_related("password_history")
+        # OPTIMIZACIÓN: Añadimos 'roles' y 'roles__permisos' para evitar consultas N+1 en el listado
+        return User.objects.all().prefetch_related(
+            "password_history", "roles", "roles__permisos"
+        )
 
     def list(self, request, *args, **kwargs):
         queryset = self.filter_queryset(self.get_queryset())
@@ -66,11 +70,14 @@ class UserController(GenericViewSet):
         )
 
     def partial_update(self, request, pk):
+        print("partial update in progress")
         data = self.get_object(pk)
+        
         serializer = self.get_serializer(data, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
             return Response({"message": "Registro actualizado correctamente"})
+
         return Response(
             {
                 "error": "Error al actualizar el Registro",
@@ -95,7 +102,7 @@ class UserController(GenericViewSet):
             )
         return Response(
             {
-                "errors": "Error al actualizar la contraseña",
+                "error": "Error al actualizar la contraseña",
                 "errors": serializer.errors,
             },
             status=400,
@@ -110,8 +117,6 @@ class UserController(GenericViewSet):
 
         if serializer.is_valid():
             data.set_password(serializer.validated_data["newPassword"])
-
-            print(serializer.validated_data["newPassword"])
             data.save()
             return Response(
                 {
@@ -121,7 +126,7 @@ class UserController(GenericViewSet):
             )
         return Response(
             {
-                "errors": "Error al actualizar el registro",
+                "error": "Error al actualizar el registro",
                 "errors": serializer.errors,
             },
             status=400,
@@ -135,24 +140,3 @@ class UserController(GenericViewSet):
         serializer = self.get_serializer(queryset, many=True)
 
         return Response(serializer.data)
-
-    # @action(
-    #     detail=False,
-    #     url_name="password-encrypt",
-    #     methods=["GET"],
-    #     url_path="password-encrypt",
-    # )
-    # def PASSWORD(self, request):
-    #     data = User.objects.all()
-
-    #     # for item in data:
-    #     #     usuario = User.objects.get(username=item.username)
-    #     #     usuario.set_password(item.password)
-    #     #     usuario.save()
-    #     # users = User.objects.filter(roles=None)
-    #     # for user in users:
-    #     #     if user.username != "admin":
-    #     #         alumno_role = Role.objects.get(name="ALUMNO")
-    #     #         user.roles.add(alumno_role)
-
-    #     return Response("exito papu")

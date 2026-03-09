@@ -46,11 +46,11 @@ class Login(TokenObtainPairView):
                 }
 
                 # --- Internal logic check (Case-insensitive thanks to .upper()) ---
-                if "ADMINISTRADOR" in roles_uppercase:
-                    profile_data["avatar"] = {
-                        "url": user.avatar.url if user.avatar else None,
-                    }
-                    profile_data["email"] = user.email
+
+                profile_data["avatar"] = {
+                    "url": user.avatar.url if user.avatar else None,
+                }
+                profile_data["email"] = user.email
 
                 # Prepare final response data
                 response_data = {
