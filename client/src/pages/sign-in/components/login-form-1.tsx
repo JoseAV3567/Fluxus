@@ -26,7 +26,6 @@ import { useNavigate } from "react-router-dom"
 import fluxusLogo from "@/assets/fluxus_logo.jpg"
 import fluxusLogoF from "@/assets/fluxus_logo_f.png"
 
-
 const loginFormSchema = z.object({
   username: z.string().min(1, "El usuario es requerido"),
   password: z.string().min(1, "La contraseña es requerida"),
@@ -66,11 +65,14 @@ export function LoginForm1({
       navigate("/site-monitor")
 
     } catch (error: any) {
-      const errorMessage = error?.data?.error || "Usuario o contraseña incorrectos"
+      // --- CAPTURA DE ERRORES DEL BACKEND ---
+      // Buscamos la propiedad 'error' dentro de 'error.data' (que es donde RTK Query pone la respuesta de Django)
+      // Si el servidor está caído y no hay 'error.data', mostramos un mensaje genérico de fallback.
+      const errorMessage = error?.data?.error || "Error de conexión. Por favor, intenta más tarde.";
 
       form.setError("root", {
         type: "manual",
-        message: errorMessage,
+        message: errorMessage, // Aquí se inyectará: "tu cuenta esta inactiva porfavor..."
       })
     }
   }
@@ -82,7 +84,6 @@ export function LoginForm1({
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      {/* Añadimos bg y border específicos para dark mode en la Card */}
       <Card className="overflow-hidden p-0 bg-white dark:bg-zinc-950 border dark:border-zinc-800 shadow-sm">
         <CardContent className="grid p-0 md:grid-cols-2">
 
@@ -94,11 +95,6 @@ export function LoginForm1({
                 <div className="flex justify-center mb-2">
                   <a href="/" className="flex items-center gap-2 font-medium">
                     <div className="flex size-8 items-center justify-center rounded-md overflow-hidden bg-transparent">
-                      {/* RESTRICCIONES APLICADAS AL ICONO PEQUEÑO:
-                        1. draggable="false": Evita arrastrar.
-                        2. select-none (Tailwind): Evita selección CSS.
-                        3. onContextMenu: Evita clic derecho (guardar).
-                      */}
                       <img
                         src={fluxusLogoF}
                         alt="Icono Fluxus"
@@ -107,13 +103,11 @@ export function LoginForm1({
                         onContextMenu={preventContextMenu}
                       />
                     </div>
-                    {/* Forzamos el color del texto para el tema oscuro */}
                     <span className="text-xl text-zinc-900 dark:text-zinc-100">Fluxus</span>
                   </a>
                 </div>
 
                 <div className="flex flex-col items-center text-center">
-                  {/* Forzamos el color del título */}
                   <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">Bienvenido de vuelta</h1>
                   <p className="text-muted-foreground text-balance">
                     Inicia sesión con tu cuenta de Fluxus
@@ -151,7 +145,7 @@ export function LoginForm1({
                         <div className="flex items-center">
                           <FormLabel className="text-zinc-900 dark:text-zinc-200">Contraseña</FormLabel>
                           <a
-                            href="/auth/forgot-password"
+                            href="/forgot-password"
                             className="ml-auto text-sm underline-offset-2 hover:underline text-zinc-600 dark:text-zinc-400 hover:text-primary dark:hover:text-zinc-200"
                           >
                             ¿Olvidaste tu contraseña?
@@ -170,11 +164,14 @@ export function LoginForm1({
                   />
                 </div>
 
-                {/* Mensaje de error general */}
+                {/* --- RENDERIZADO DEL ERROR DEL BACKEND --- */}
+                {/* Añadí un contenedor con fondo rojo suave para que el mensaje largo sea más legible */}
                 {form.formState.errors.root && (
-                  <p className="text-sm font-medium text-destructive text-center">
-                    {form.formState.errors.root.message}
-                  </p>
+                  <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 p-3 rounded-md">
+                    <p className="text-sm font-medium text-destructive text-center">
+                      {form.formState.errors.root.message}
+                    </p>
+                  </div>
                 )}
 
                 {/* Botón de Submit */}
@@ -187,15 +184,7 @@ export function LoginForm1({
           </Form>
 
           {/* Imagen lateral */}
-          {/* El contenedor ahora es sutilmente más oscuro en dark mode */}
           <div className="bg-zinc-100 dark:bg-zinc-900 relative hidden md:block border-l dark:border-zinc-800">
-            {/* RESTRICCIONES APLICADAS A LA IMAGEN LATERAL:
-              1. draggable="false": Evita arrastrar.
-              2. select-none (Tailwind): Evita selección CSS.
-              3. onContextMenu: Evita clic derecho (guardar).
-              4. pointer-events-none: (Opcional pero recomendado aquí) Hace que la imagen 
-                 no responda a clics, por lo que el usuario no puede interactuar con ella en absoluto.
-            */}
             <img
               src={fluxusLogo}
               alt="Logo Fluxus Lateral"

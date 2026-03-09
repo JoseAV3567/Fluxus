@@ -2,18 +2,23 @@ import * as React from "react"
 import { type ColumnFiltersState } from "@tanstack/react-table"
 import { BaseLayout } from "@/components/layouts/base-layout"
 import { DataTable } from "./components/data-table"
+
 import {
   useGetUsersQuery,
+  useResetDefaultPasswordMutation,
+  useRestorePasswordHistoryMutation,
   useGetPermissionsSelectQuery,
   useGetRolesSelectQuery
 } from '@/services/users.services'
+
 import { useGetStatusSelectQuery } from '@/services/base.services'
+
+// 💡 IMPORTAMOS TUS ALERTAS CHULAS AQUÍ
+import { showSuccessAlert, showErrorAlert, showConfirmAlert } from "@/components/ui/alerts"
 
 export default function UsersPage() {
   const [pagination, setPagination] = React.useState({ pageIndex: 0, pageSize: 10 })
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
-  console.log(columnFilters)
-
   const [globalFilter, setGlobalFilter] = React.useState("")
 
   const queryParams = React.useMemo(() => {
@@ -27,7 +32,6 @@ export default function UsersPage() {
 
     columnFilters.forEach((filter) => {
       const values = filter.value as (string | number)[]
-
       if (values && values.length > 0) {
         if (filter.id === "roles") params.roles__name = values.join(",")
         if (filter.id === "permissions") params.roles__permisos__nombre = values.join(",")
@@ -38,12 +42,53 @@ export default function UsersPage() {
     return params
   }, [pagination, columnFilters, globalFilter])
 
-  // ACTUALIZACIÓN AQUÍ: Extraemos 'refetch' y forzamos la recarga al volver a esta vista
   const { data, isLoading, refetch } = useGetUsersQuery(queryParams, {
-    refetchOnMountOrArgChange: true, // Ignora la caché si vuelves de editar/crear
+    refetchOnMountOrArgChange: true,
   })
-  
-  console.log(queryParams)
+
+  const [resetDefault] = useResetDefaultPasswordMutation()
+  const [restoreHistory] = useRestorePasswordHistoryMutation()
+
+  // 💡 LÓGICA DE RESETEO CON SWEETALERT
+  const handleResetPassword = async (id: number) => {
+    const confirm = await showConfirmAlert(
+      "¿Resetear Contraseña?",
+      "¿Estás seguro de que quieres resetear la contraseña a su valor por defecto?"
+    )
+
+    if (confirm.isConfirmed) {
+      try {
+        const res = await resetDefault(id).unwrap()
+        await showSuccessAlert(
+          "¡Contraseña Reseteada!",
+          `La nueva clave es: ${res.new_password}`
+        )
+        refetch()
+      } catch (error) {
+        console.error("Error al resetear la clave:", error)
+        await showErrorAlert("Oops...", "Ocurrió un error al resetear la contraseña.")
+      }
+    }
+  }
+
+  // 💡 LÓGICA DE RESTAURAR HISTORIAL CON SWEETALERT
+  const handleRestoreHistory = async (userId: number, historyId: number) => {
+    const confirm = await showConfirmAlert(
+      "¿Restaurar Versión Anterior?",
+      "¿Seguro que deseas restaurar esta versión de la contraseña? La clave actual se guardará en el historial."
+    )
+
+    if (confirm.isConfirmed) {
+      try {
+        await restoreHistory({ userId, historyId }).unwrap()
+        await showSuccessAlert("¡Restaurada!", "La contraseña ha sido restaurada con éxito.")
+        refetch()
+      } catch (error) {
+        console.error("Error al restaurar historial:", error)
+        await showErrorAlert("Oops...", "Ocurrió un error al restaurar la contraseña.")
+      }
+    }
+  }
 
   const { data: permissionsData } = useGetPermissionsSelectQuery({})
   const { data: rolesData } = useGetRolesSelectQuery({})
@@ -52,13 +97,8 @@ export default function UsersPage() {
   const users = data?.data || []
   const pageCount = data?.pagination?.end_page || -1
 
-  // Función de ejemplo por si tienes un botón de eliminar en la tabla
-  const handleDeleteSuccess = () => {
-    refetch() // Recarga la tabla manualmente después de cualquier acción interna
-  }
-
   return (
-    <BaseLayout title="Users" description="Manage your users and their permissions">
+    <BaseLayout title="Usuarios" description="Catálogo de usuarios en donde se pueden realizar las actividades principales">
       <div className="flex flex-col gap-4">
         <div className="@container/main px-4 lg:px-6 mt-8 lg:mt-2">
           <DataTable
@@ -74,9 +114,8 @@ export default function UsersPage() {
             roleOptions={rolesData || []}
             permissionOptions={permissionsData || []}
             statusOptions={statusData || []}
-            // Si tu DataTable o columnas necesitan disparar la recarga (ej. al borrar), 
-            // puedes pasarles la función de recarga:
-            // onActionSuccess={refetch} 
+            onResetPassword={handleResetPassword}
+            onRestoreHistory={handleRestoreHistory}
           />
         </div>
       </div>
