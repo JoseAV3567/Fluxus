@@ -1,6 +1,5 @@
 from django.db import models
 from apps.base.choices import *
-from simple_history.models import HistoricalRecords
 from unfold.paginator import InfinitePaginator
 
 

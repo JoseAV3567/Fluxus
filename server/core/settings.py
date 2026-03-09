@@ -25,6 +25,10 @@ CRISPY_TEMPLATE_PACK = "unfold_crispy"
 
 CRISPY_ALLOWED_TEMPLATE_PACKS = ["unfold_crispy"]
 
+TIME_ZONE = "America/Mexico_City"
+
+# Esto le dice a Django que sí use las zonas horarias
+USE_TZ = True
 # -*- Apps & Middleware -*-
 
 DJANGO_APPS = [
