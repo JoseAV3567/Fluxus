@@ -20,10 +20,15 @@ urlpatterns = [
     # --- RUTAS PRINCIPALES ---
     path("i18n/", include("django.conf.urls.i18n")),
     path("admin/", admin.site.urls),
+    path(
+        "v1/password_reset/",
+        include("django_rest_passwordreset.urls", namespace="password_reset"),
+    ),
     path(r"v1/", include("apps.api.users.routes")),
     path(r"v1/", include("apps.api.auth.routes")),
     path(r"v1/", include("apps.base.routes")),
     path(r"v1/", include("apps.api.monitoring.routes")),
+    # Asegúrate de que la ruta coincida exactamente con lo que busca React
     # --- DOCUMENTACIÓN SWAGGER ---
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(

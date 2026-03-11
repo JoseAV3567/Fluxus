@@ -55,7 +55,7 @@ const data = {
               allowedPermissions: ['LECTURA'],
             },
             {
-              title: "Catalogos-Ejemplo",
+              title: "Estatus",
               url: "/cat-status",
               allowedPermissions: ['LECTURA'],
             },

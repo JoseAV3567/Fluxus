@@ -7,8 +7,12 @@ const SiteMonitor = lazy(() => import('@/pages/monitor-site/page'))
 const Login = lazy(() => import('@/pages/sign-in/page'))
 const Users = lazy(() => import('@/pages/users/page'))
 const UsersAdd = lazy(() => import('@/pages/users/pageAdd'))
-const Catalogos = lazy(() => import('@/pages/tasks/page'))
+const CatStatus = lazy(() => import('@/pages/status/page'))
 const ForgotPassword = lazy(() => import('@/pages/forgot-password/page'))
+const ForgotPasswordConfirm = lazy(() => import('@/pages/forgot-password/pageConfirm'))
+const UnlockCode = lazy(() => import('@/pages/forgot-password/pageUnlockCode'))
+
+
 
 
 export interface RouteConfig {
@@ -39,6 +43,26 @@ export const routes: RouteConfig[] = [
       {
         path: "forgot-password",
         element: <ForgotPassword />
+      },
+    ]
+  },
+  {
+    path: "/",
+    element: <PublicRoute />,
+    children: [
+      {
+        path: "forgot-password-confirm/:token",
+        element: <ForgotPasswordConfirm />
+      },
+    ]
+  },
+  {
+    path: "/",
+    element: <PublicRoute />,
+    children: [
+      {
+        path: "unlock-account",
+        element: < UnlockCode />
       },
     ]
   },
@@ -86,6 +110,17 @@ export const routes: RouteConfig[] = [
               }
             ]
           }
+        ]
+      },
+      {
+        path: "/cat-status", // Padre principal
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "", // Esto carga en /users-cat
+            element: <CatStatus />
+          },
+
         ]
       },
 

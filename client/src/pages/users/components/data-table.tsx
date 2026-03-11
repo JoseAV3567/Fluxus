@@ -41,6 +41,7 @@ interface DataTableProps {
   roleOptions?: FilterOption[]
   permissionOptions?: FilterOption[]
   statusOptions?: FilterOption[]
+  userPermissions: string[] 
 }
 
 export function DataTable({
@@ -59,7 +60,8 @@ export function DataTable({
   onRestoreHistory,  
   roleOptions = [],
   permissionOptions = [],
-  statusOptions = []
+  statusOptions = [],
+  userPermissions 
 }: DataTableProps) {
   const navigate = useNavigate() 
   const [sorting, setSorting] = useState<SortingState>([])
@@ -69,11 +71,12 @@ export function DataTable({
   const tableData = useMemo(() => users, [users])
 
   const columns = useMemo(
-    () => getColumns({ navigate, onDeleteUser, onResetPassword, onRestoreHistory }),
-    [navigate, onDeleteUser, onResetPassword, onRestoreHistory] 
+    () => getColumns({ navigate, onDeleteUser, onResetPassword, onRestoreHistory, userPermissions }),
+    [navigate, onDeleteUser, onResetPassword, onRestoreHistory, userPermissions] 
   )
 
   const table = useReactTable({
+    // ... todo tu config igualito
     data: tableData,
     columns,
     pageCount: pageCount ?? -1,
@@ -98,6 +101,7 @@ export function DataTable({
 
   return (
     <div className="w-full space-y-4">
+      {/* ... Tu JSX normal */}
       <DataTableToolbar 
         table={table} 
         globalFilter={globalFilter} 
@@ -107,7 +111,6 @@ export function DataTable({
         permissionOptions={permissionOptions}
         statusOptions={statusOptions}
       />
-
       <div className="rounded-md border bg-white dark:bg-zinc-950 transition-colors">
         <Table>
           <TableHeader>

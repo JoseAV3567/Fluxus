@@ -1,5 +1,5 @@
 import { type ColumnDef } from "@tanstack/react-table"
-import { EllipsisVertical, Pencil, Trash2, RotateCcw, History } from "lucide-react"
+import { EllipsisVertical, Pencil, RotateCcw, History } from "lucide-react"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
@@ -68,14 +68,16 @@ export const getUniqueBadgeColor = (text: string, colIndex: number, rowIndex: nu
   return pastelColors[finalIndex]
 }
 
-interface ColumnActions {
+export interface ColumnActions {
   navigate: (path: string) => void
   onDeleteUser?: (id: number) => void
   onResetPassword?: (id: number) => void
   onRestoreHistory?: (userId: number, historyId: number) => void
+  userPermissions: string[]
 }
 
-export const getColumns = ({ navigate, onDeleteUser, onResetPassword, onRestoreHistory }: ColumnActions): ColumnDef<User>[] => [
+// 💡 AQUÍ ESTÁ EL EXPORT QUE TE MARCABA ERROR
+export const getColumns = ({ navigate, onDeleteUser, onResetPassword, onRestoreHistory, userPermissions }: ColumnActions): ColumnDef<User>[] => [
   {
     id: "select",
     header: ({ table }) => (
@@ -213,79 +215,88 @@ export const getColumns = ({ navigate, onDeleteUser, onResetPassword, onRestoreH
   },
   {
     id: "actions",
-    header: "Actions",
+    header: "Acciones",
     cell: ({ row }) => {
       const user = row.original
       const history = user.password_history || []
 
+      // 💡 VALIDAMOS SI TIENE PERMISO DE ESCRITURA
+      const canEdit = userPermissions.includes("ESCRITURA")
+
       return (
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8 cursor-pointer"
-            onClick={() => navigate(`/users-cat/edit/${user.id}`)}
-          >
-            <Pencil className="size-4" />
-            <span className="sr-only">Edit user</span>
-          </Button>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8 cursor-pointer">
-                <EllipsisVertical className="size-4" />
-                <span className="sr-only">More actions</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-
-
-              <DropdownMenuSeparator />
-
-              {/* BOTÓN RESET DEFAULT */}
-              <DropdownMenuItem
-                className="cursor-pointer text-orange-600 font-medium focus:text-orange-700"
-                onClick={() => onResetPassword?.(user.id)}
+          {/* 💡 SI TIENE PERMISO DE ESCRITURA, MOSTRAMOS LOS BOTONES */}
+          {canEdit && (
+            <>
+              {/* BOTÓN EDITAR */}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 cursor-pointer"
+                onClick={() => navigate(`/users-cat/edit/${user.id}`)}
               >
-                Resetear Clave a Default
-              </DropdownMenuItem>
+                <Pencil className="size-4" />
+                <span className="sr-only">Edit user</span>
+              </Button>
 
-              <DropdownMenuSeparator />
+              {/* MENÚ DE CONTRASEÑAS (TRES PUNTITOS) */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="h-8 w-8 cursor-pointer">
+                    <EllipsisVertical className="size-4" />
+                    <span className="sr-only">More actions</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
 
-              {/* 💡 SUBMENÚ PARA EL HISTORIAL (LA MEJORA VISUAL) */}
-              <DropdownMenuSub>
-                <DropdownMenuSubTrigger className="cursor-pointer">
-                  <RotateCcw className="mr-2 size-4" />
-                  <span>Restaurar Historial</span>
-                </DropdownMenuSubTrigger>
-                <DropdownMenuPortal>
-                  <DropdownMenuSubContent className="w-48">
-                    {history.length > 0 ? (
-                      history.map((item) => {
-                        const fecha = new Date(item.date_created).toLocaleDateString("es-MX", {
-                          day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
-                        })
-                        return (
-                          <DropdownMenuItem
-                            key={item.id}
-                            className="cursor-pointer text-xs flex items-center"
-                            onClick={() => onRestoreHistory?.(user.id, item.id)}
-                          >
-                            <History className="mr-2 size-3 text-muted-foreground" />
-                            {fecha}
-                          </DropdownMenuItem>
-                        )
-                      })
-                    ) : (
-                      <div className="px-2 py-3 text-xs text-muted-foreground italic text-center">
-                        Sin historial previo
-                      </div>
-                    )}
-                  </DropdownMenuSubContent>
-                </DropdownMenuPortal>
-              </DropdownMenuSub>
-              <DropdownMenuSeparator />
-            </DropdownMenuContent>
-          </DropdownMenu>
+                  <DropdownMenuSeparator />
+
+                  <DropdownMenuItem
+                    className="cursor-pointer text-orange-600 font-medium focus:text-orange-700"
+                    onClick={() => onResetPassword?.(user.id)}
+                  >
+                    Resetear Clave a Default
+                  </DropdownMenuItem>
+
+                  <DropdownMenuSeparator />
+
+                  <DropdownMenuSub>
+                    <DropdownMenuSubTrigger className="cursor-pointer">
+                      <RotateCcw className="mr-2 size-4" />
+                      <span>Restaurar Historial</span>
+                    </DropdownMenuSubTrigger>
+                    <DropdownMenuPortal>
+                      <DropdownMenuSubContent className="w-48">
+                        {history.length > 0 ? (
+                          history.map((item) => {
+                            const fecha = new Date(item.date_created).toLocaleDateString("es-MX", {
+                              day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+                            })
+                            return (
+                              <DropdownMenuItem
+                                key={item.id}
+                                className="cursor-pointer text-xs flex items-center"
+                                onClick={() => onRestoreHistory?.(user.id, item.id)}
+                              >
+                                <History className="mr-2 size-3 text-muted-foreground" />
+                                {fecha}
+                              </DropdownMenuItem>
+                            )
+                          })
+                        ) : (
+                          <div className="px-2 py-3 text-xs text-muted-foreground italic text-center">
+                            Sin historial previo
+                          </div>
+                        )}
+                      </DropdownMenuSubContent>
+                    </DropdownMenuPortal>
+                  </DropdownMenuSub>
+
+                  <DropdownMenuSeparator />
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          )}
         </div>
       )
     },
