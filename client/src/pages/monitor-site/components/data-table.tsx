@@ -650,7 +650,7 @@ export function DataTable({
 
   // 2. Extraemos los permisos de Redux
   const permissions = useSelector(selectCurrentPermissions) || [];
-  const hasDownloadPermission = permissions.includes("Descarga"); // Validamos que el arreglo contenga 'Descarga'
+  const hasDownloadPermission = permissions.includes("DESCARGA"); // Validamos que el arreglo contenga 'Descarga'
 
   // 3. Verificamos la regla de las fechas de forma separada
   const hasValidDateRange = React.useMemo(() => {

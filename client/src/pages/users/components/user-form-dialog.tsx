@@ -1,47 +1,16 @@
 "use client"
 
 import { useState } from "react"
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { useSelector } from "react-redux"
+import { selectCurrentPermissions } from "@/app/states/auth" // Ajusta la ruta a tu store
+
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Plus, ChevronDown } from "lucide-react"
+import { Dialog, DialogTrigger } from "@/components/ui/dialog"
+import { Plus } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useNavigate } from "react-router-dom"
-
 
 const userFormSchema = z.object({
   name: z.string().min(2, {
@@ -70,17 +39,13 @@ interface UserFormDialogProps {
   onAddUser: (user: UserFormValues) => void
 }
 
-const opcionesRoles = [
-  { label: "Administrador", value: "Admin" },
-  { label: "Autor", value: "Author" },
-  { label: "Editor", value: "Editor" },
-  { label: "Mantenedor", value: "Maintainer" },
-  { label: "Suscriptor", value: "Subscriber" },
-]
-
 export function UserFormDialog({ onAddUser }: UserFormDialogProps) {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
+
+  // 💡 USAMOS EL PERMISO EXACTO DE TU IMAGEN
+  const userPermissions = useSelector(selectCurrentPermissions) || []
+  const canAdd = userPermissions.includes("AGREGAR")
 
   const form = useForm<UserFormValues>({
     resolver: zodResolver(userFormSchema),
@@ -100,18 +65,20 @@ export function UserFormDialog({ onAddUser }: UserFormDialogProps) {
     setOpen(false)
   }
 
+  // 💡 SI NO TIENE EL PERMISO, DESAPARECEMOS EL BOTÓN
+  if (!canAdd) return null
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button
           className="cursor-pointer"
-          onClick={() => navigate("/users-cat/add")} // Agrega el "/" al inicio
+          onClick={() => navigate("/users-cat/add")}
         >
           <Plus className="mr-2 h-4 w-4" />
           Agregar Usuario
         </Button>
       </DialogTrigger>
-
     </Dialog>
   )
 }

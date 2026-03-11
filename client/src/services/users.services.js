@@ -36,12 +36,11 @@ export const UsersApiSlice = apiSliceWithRefresh.injectEndpoints({
     putUser: builder.mutation({
       query: ({ id, data }) => ({
         url: `/users/${id}/`,
-        method: "PATCH", 
+        method: "PATCH",
         body: data,
       }),
     }),
 
-    // 💡 AQUÍ VAN TUS DOS NUEVAS MUTACIONES PARA LAS CONTRASEÑAS
     resetDefaultPassword: builder.mutation({
       query: (userId) => ({
         url: `/users/${userId}/reset-default/`,
@@ -56,6 +55,25 @@ export const UsersApiSlice = apiSliceWithRefresh.injectEndpoints({
       }),
     }),
 
+    // 💡 TUS DOS NUEVAS MUTACIONES PARA EL DESBLOQUEO CON 6 DÍGITOS
+    requestUnlockCode: builder.mutation({
+      query: (body) => ({
+        // body recibe { email: "correo@ejemplo.com" }
+        url: `/users/request-unlock-code/`,
+        method: "POST",
+        body,
+      }),
+    }),
+
+    verifyUnlockCode: builder.mutation({
+      query: (body) => ({
+        // body recibe { email: "correo@ejemplo.com", codigo: "123456" }
+        url: `/users/verify-unlock-code/`,
+        method: "POST",
+        body,
+      }),
+    }),
+
     // getExcelReportByDate: builder.query({ ... })
   }),
 });
@@ -67,13 +85,16 @@ export const {
   useGetUsersQuery,
   useGetPermissionsSelectQuery,
   useGetRolesSelectQuery,
-  usePostUserMutation, 
+  usePostUserMutation,
   useGetUserByIdQuery,
   usePutUserMutation,
-  
-  // 💡 Y EXPORTAMOS LOS HOOKS AQUÍ ABAJO
+
   useResetDefaultPasswordMutation,
   useRestorePasswordHistoryMutation,
+
+  // 💡 Y EXPORTAMOS TUS NUEVOS HOOKS AQUÍ ABAJO
+  useRequestUnlockCodeMutation,
+  useVerifyUnlockCodeMutation,
 } = UsersApiSlice;
 
 export default UsersApiSlice;

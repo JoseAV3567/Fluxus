@@ -2,6 +2,8 @@ import * as React from "react"
 import { type ColumnFiltersState } from "@tanstack/react-table"
 import { BaseLayout } from "@/components/layouts/base-layout"
 import { DataTable } from "./components/data-table"
+import { useSelector } from "react-redux"
+import { selectCurrentPermissions } from "@/app/states/auth"
 
 import {
   useGetUsersQuery,
@@ -12,14 +14,15 @@ import {
 } from '@/services/users.services'
 
 import { useGetStatusSelectQuery } from '@/services/base.services'
-
-// 💡 IMPORTAMOS TUS ALERTAS CHULAS AQUÍ
 import { showSuccessAlert, showErrorAlert, showConfirmAlert } from "@/components/ui/alerts"
 
 export default function UsersPage() {
   const [pagination, setPagination] = React.useState({ pageIndex: 0, pageSize: 10 })
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
   const [globalFilter, setGlobalFilter] = React.useState("")
+
+  // 💡 OBTENEMOS LOS PERMISOS DEL USUARIO LOGUEADO
+  const userPermissions = useSelector(selectCurrentPermissions) || []
 
   const queryParams = React.useMemo(() => {
     const params: Record<string, any> = {
@@ -46,10 +49,10 @@ export default function UsersPage() {
     refetchOnMountOrArgChange: true,
   })
 
+  // 💡 MUTACIONES DE CONTRASEÑA
   const [resetDefault] = useResetDefaultPasswordMutation()
   const [restoreHistory] = useRestorePasswordHistoryMutation()
 
-  // 💡 LÓGICA DE RESETEO CON SWEETALERT
   const handleResetPassword = async (id: number) => {
     const confirm = await showConfirmAlert(
       "¿Resetear Contraseña?",
@@ -71,7 +74,6 @@ export default function UsersPage() {
     }
   }
 
-  // 💡 LÓGICA DE RESTAURAR HISTORIAL CON SWEETALERT
   const handleRestoreHistory = async (userId: number, historyId: number) => {
     const confirm = await showConfirmAlert(
       "¿Restaurar Versión Anterior?",
@@ -116,6 +118,7 @@ export default function UsersPage() {
             statusOptions={statusData || []}
             onResetPassword={handleResetPassword}
             onRestoreHistory={handleRestoreHistory}
+            userPermissions={userPermissions} 
           />
         </div>
       </div>

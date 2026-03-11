@@ -6,6 +6,12 @@ from django.utils.translation import gettext_lazy as _
 from datetime import timedelta
 from django.conf import settings
 from django.conf.urls.static import static
+from pathlib import Path
+from decouple import config
+import os
+import certifi
+
+os.environ["SSL_CERT_FILE"] = certifi.where()
 
 # -*- Core Settings -*-
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -27,16 +33,17 @@ CRISPY_ALLOWED_TEMPLATE_PACKS = ["unfold_crispy"]
 #  -*- Zona horaria  -*-
 TIME_ZONE = "America/Mexico_City"
 
-#  -*- Para pruebas locales -*-
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+# -*- Password Reset Token -*-
+# El paquete lee el tiempo en horas, por lo que para 10 minutos usamos 10 / 60
+DJANGO_REST_MULTITOKENAUTH_RESET_TOKEN_EXPIRY_TIME = 10 / 60
 
 #  -*- Para producción  -*-
-# EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-# EMAIL_HOST = 'smtp.gmail.com' # o tu proveedor (SendGrid, Mailgun, etc.)
-# EMAIL_PORT = 587
-# EMAIL_USE_TLS = True
-# EMAIL_HOST_USER = 'tu_correo@gmail.com'
-# EMAIL_HOST_PASSWORD = 'tu_contraseña_de_aplicación'
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = "smtp.gmail.com"  # o tu proveedor (SendGrid, Mailgun, etc.)
+EMAIL_PORT = 587
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = "victorioescobarjoseangel@gmail.com"
+EMAIL_HOST_PASSWORD = "nurd zznf xxwd mqyc"
 
 TIME_ZONE = "America/Mexico_City"
 
@@ -64,6 +71,7 @@ THIRD_APPS = [
     "rest_framework",
     "rest_framework_simplejwt",
     "drf_spectacular",
+    "django_rest_passwordreset",
 ]
 
 LOCAL_APPS = [
@@ -106,6 +114,7 @@ DATABASES = {
         },
     }
 }
+
 
 # -*- Authentication & Users -*-
 AUTH_USER_MODEL = "users.User"

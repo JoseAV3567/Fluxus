@@ -17,7 +17,6 @@ class RoleController(GenericViewSet):
     serializers = {
         "default": RoleSelectSerializer,
         "select": RoleSelectSerializer,
-
     }
     search_fields = [
         "id",
@@ -63,54 +62,6 @@ class RoleController(GenericViewSet):
         return Response(
             {
                 "error": "Error al actualizar el Registro",
-                "errors": serializer.errors,
-            },
-            status=400,
-        )
-
-    @action(detail=False, methods=["PUT"], url_path="change-password")
-    def change_password(self, request, pk=None):
-        serializer = self.get_serializer(
-            data=request.data, context={"request": request}
-        )
-
-        if serializer.is_valid():
-            serializer.save()
-            return Response(
-                {
-                    "message": "Contraseña actualizada correctamente",
-                    **serializer.data,
-                }
-            )
-        return Response(
-            {
-                "errors": "Error al actualizar la contraseña",
-                "errors": serializer.errors,
-            },
-            status=400,
-        )
-
-    @action(detail=True, methods=["PUT"], url_path="change-password-user")
-    def change_password_user(self, request, pk=None):
-        data: User = self.get_object(pk)
-        serializer = self.get_serializer(
-            data=request.data, context={"request": request}
-        )
-
-        if serializer.is_valid():
-            data.set_password(serializer.validated_data["newPassword"])
-
-            print(serializer.validated_data["newPassword"])
-            data.save()
-            return Response(
-                {
-                    "message": "Contraseña actualizada correctamente",
-                    **serializer.data,
-                }
-            )
-        return Response(
-            {
-                "errors": "Error al actualizar el registro",
                 "errors": serializer.errors,
             },
             status=400,
