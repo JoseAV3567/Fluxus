@@ -2,6 +2,7 @@ import { apiSliceWithRefresh } from "../api/apiSlice";
 
 export const StatusApiSlice = apiSliceWithRefresh.injectEndpoints({
   endpoints: (builder) => ({
+    // -*- QUERIES -*-
     getStatusSelect: builder.query({
       query: (params) => ({
         url: "/status/select/",
@@ -19,16 +20,35 @@ export const StatusApiSlice = apiSliceWithRefresh.injectEndpoints({
         url: `/status/${id}/`,
       }),
     }),
+
+    // -*- MUTATIONS -*-
+    postStatus: builder.mutation({
+      query: (body) => ({
+        url: `/status/`,
+        method: "POST",
+        body,
+      }),
+    }),
+    putStatus: builder.mutation({
+      query: ({ id, data }) => ({
+        url: `/status/${id}/`,
+        method: "PATCH",
+        body: data,
+      }),
+    }),
   }),
 });
 
 export const monitoringApi = StatusApiSlice.endpoints;
 
-// Exportamos los hooks generados por RTK Query (incluyendo el Lazy Query)
+// -*- HOOKS EXPORTS -*-
 export const {
   useGetStatusSelectQuery,
   useGetStatusQuery,
+  useGetStatusByIdQuery,
   useLazyGetStatusByIdQuery,
+  usePostStatusMutation,
+  usePutStatusMutation,
 } = StatusApiSlice;
 
 export default StatusApiSlice;

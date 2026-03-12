@@ -11,7 +11,6 @@ import {
   getFacetedRowModel,
   getFacetedUniqueValues,
   getFilteredRowModel,
-  getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
   type Table as TanStackTable,
@@ -30,16 +29,15 @@ interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
   data: TData[]
   onAddTask?: (task: TData) => void
-  FiltersComponent?: React.ComponentType<{ table: TanStackTable<TData>; onAddTask?: (task: TData) => void }>
-  PaginationComponent?: React.ComponentType<{ table: TanStackTable<TData> }>
+  // Aquí está la corrección: pasamos una función que retorna el nodo
+  renderFilters?: (table: TanStackTable<TData>) => React.ReactNode
 }
 
 export function DataTable<TData, TValue>({
   columns,
   data,
   onAddTask,
-  FiltersComponent,
-  PaginationComponent,
+  renderFilters,
 }: DataTableProps<TData, TValue>) {
   const [rowSelection, setRowSelection] = React.useState({})
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({})
@@ -56,13 +54,16 @@ export function DataTable<TData, TValue>({
       columnFilters,
     },
     enableRowSelection: true,
+    manualPagination: true,
+    manualFiltering: true,
+    // ------------------------------------
+
     onRowSelectionChange: setRowSelection,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFacetedRowModel: getFacetedRowModel(),
     getFacetedUniqueValues: getFacetedUniqueValues(),
@@ -70,7 +71,7 @@ export function DataTable<TData, TValue>({
 
   return (
     <div className="space-y-4">
-      {FiltersComponent && <FiltersComponent table={table} onAddTask={onAddTask} />}
+      {renderFilters && renderFilters(table)}
 
       <div className="rounded-md border">
         <Table>
@@ -103,15 +104,13 @@ export function DataTable<TData, TValue>({
             ) : (
               <TableRow>
                 <TableCell colSpan={columns.length} className="h-24 text-center">
-                  No results.
+                  Sin resultados.
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
       </div>
-
-      {PaginationComponent && <PaginationComponent table={table} />}
     </div>
   )
 }

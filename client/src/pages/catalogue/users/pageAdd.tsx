@@ -195,7 +195,7 @@ export default function UserSettingsPage() {
             <Card>
               <CardHeader>
                 <CardTitle>{isEditMode ? "Edición de perfil" : "Configuración de perfil"}</CardTitle>
-                <CardDescription>Actualiza tu información personal y preferencias</CardDescription>
+                <CardDescription>Actualiza o crea tu información y preferencias</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
 
@@ -312,16 +312,6 @@ export default function UserSettingsPage() {
                     className="uppercase px-6 border-zinc-300 hover:bg-zinc-50"
                   >
                     {isSaving && submitType === 'create_another' ? "Guardando..." : <><PlusCircle className="w-4 h-4 mr-2" /> Guardar y crear otro</>}
-                  </Button>
-
-                  <Button
-                    type="submit"
-                    variant="outline"
-                    disabled={isSaving}
-                    onClick={() => setSubmitType('continue_editing')}
-                    className="uppercase px-6 border-zinc-300 hover:bg-zinc-50"
-                  >
-                    {isSaving && submitType === 'continue_editing' ? "Guardando..." : <><RotateCcw className="w-4 h-4 mr-2" /> Guardar y seguir editando</>}
                   </Button>
 
                   <Button
