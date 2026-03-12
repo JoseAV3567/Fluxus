@@ -1,12 +1,12 @@
 import type { Column, ColumnDef, Row } from "@tanstack/react-table"
 import { ArrowDown, ArrowUp, ChevronsUpDown, EyeOff, Pencil } from "lucide-react"
 
-import { Checkbox } from "@/components/ui/checkbox"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
+import { useNavigate } from "react-router-dom"
 
 export function DataTableColumnHeader<TData, TValue>({ column, title, className }: { column: Column<TData, TValue>, title: string, className?: string }) {
   if (!column.getCanSort()) {
@@ -48,12 +48,13 @@ export function DataTableColumnHeader<TData, TValue>({ column, title, className 
 
 export function DataTableRowActions<TData>({ row }: { row: Row<TData> }) {
   const data = row.original as any
+  const navigate = useNavigate()
 
   return (
     <Button
       variant="ghost"
       className="mx-auto flex h-8 w-8 p-0 hover:bg-muted cursor-pointer"
-      onClick={() => console.log("Editar:", data)}
+      onClick={() => navigate(`/status-cat/edit/${data?.id}`)}
     >
       <Pencil className="h-4 w-4" />
       <span className="sr-only">Editar</span>
@@ -62,24 +63,6 @@ export function DataTableRowActions<TData>({ row }: { row: Row<TData> }) {
 }
 
 export const columns: ColumnDef<any>[] = [
-  {
-    id: "select",
-    header: ({ table }) => (
-      <div className="flex w-full items-center justify-center">
-        <Checkbox
-          checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && "indeterminate")}
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          className="cursor-pointer"
-        />
-      </div>
-    ),
-    cell: ({ row }) => (
-      <div className="flex w-full items-center justify-center">
-        <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} className="cursor-pointer" />
-      </div>
-    ),
-    enableSorting: false, enableHiding: false,
-  },
   {
     accessorKey: "id",
     header: ({ column }) => <DataTableColumnHeader column={column} title="Id" />,

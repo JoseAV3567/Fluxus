@@ -7,5 +7,5 @@ from auditlog.registry import auditlog
 auditlog.register(TemperatureHumidity)
 auditlog.register(Status)
 auditlog.register(Role)
-auditlog.register(Permiso)
+auditlog.register(Permission)
 auditlog.register(User)

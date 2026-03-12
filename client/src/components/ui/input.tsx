@@ -8,6 +8,8 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Check, ChevronDown, X } from "lucide-react"
+// Asegúrate de importar tu componente Textarea
+import { Textarea } from "@/components/ui/textarea" 
 
 // --- COMPONENTE BASE INPUT ---
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
@@ -34,12 +36,14 @@ interface Option {
   label?: string;
 }
 
+// MODIFICACIÓN: Agregamos isTextarea
 interface FormInputProps extends React.ComponentProps<"input"> {
   control: any;
   name: string;
   label: string;
   options?: Option[]; // Si existe, es un Select
   multiple?: boolean; // Solo si es Select: permite múltiples valores
+  isTextarea?: boolean; // Nuevo parámetro para renderizar un Textarea
 }
 
 function FormInput({ 
@@ -51,6 +55,7 @@ function FormInput({
   placeholder, 
   options, 
   multiple, 
+  isTextarea, // Lo extraemos de los props
   ...props 
 }: FormInputProps) {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -167,6 +172,18 @@ function FormInput({
                     </div>
                   )}
                 </div>
+              ) : isTextarea ? (
+                /* --- MODIFICACIÓN: MODO TEXTAREA --- */
+                <Textarea
+                  placeholder={placeholder?.toUpperCase()}
+                  {...field}
+                  {...(props as any)}
+                  value={field.value?.toString().toUpperCase() || ""}
+                  onChange={(e) => {
+                    field.onChange(e.target.value.toUpperCase());
+                  }}
+                  className={cn("uppercase min-h-[100px]", className)}
+                />
               ) : (
                 /* --- MODO INPUT NORMAL --- */
                 <Input

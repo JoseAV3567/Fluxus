@@ -32,7 +32,7 @@ const getUserSchema = (isEditMode: boolean) => {
     password: z.string().optional(),
     confirmPassword: z.string().optional(),
     roles: z.array(z.string()).min(1, "DEBES SELECCIONAR AL MENOS UN PERMISO"),
-    estatus: z.string().min(1, "EL ESTATUS ES OBLIGATORIO"),
+    status: z.string().min(1, "EL status ES OBLIGATORIO"),
     isSuperuser: z.boolean(),
   }).superRefine((data, ctx) => {
     if (!isEditMode && (!data.password || data.password.length === 0)) {
@@ -70,7 +70,7 @@ export default function UserSettingsPage() {
       password: "",
       confirmPassword: "",
       roles: [],
-      estatus: "",
+      status: "",
       isSuperuser: false,
     },
   })
@@ -101,7 +101,7 @@ export default function UserSettingsPage() {
         password: "", // Lo dejamos vacío por seguridad, a menos que quiera cambiarla
         confirmPassword: "",
         roles: userData.roles?.map((r: any) => String(r.value)) || [],
-        estatus: userData.estatus ? String(userData.estatus.value) : "",
+        status: userData.status ? String(userData.status.value) : "",
         isSuperuser: userData.is_superuser || false,
       });
 
@@ -122,7 +122,7 @@ export default function UserSettingsPage() {
     // Solo enviamos la contraseña si fue escrita (útil en edición)
     if (data.password) formData.append('password', data.password)
 
-    if (data.estatus) formData.append('estatus', data.estatus)
+    if (data.status) formData.append('status', data.status)
     formData.append('is_superuser', String(data.isSuperuser))
     data.roles.forEach((roleId) => formData.append('roles', roleId))
     if (avatarFile) formData.append('avatar', avatarFile)
@@ -195,7 +195,7 @@ export default function UserSettingsPage() {
             <Card>
               <CardHeader>
                 <CardTitle>{isEditMode ? "Edición de perfil" : "Configuración de perfil"}</CardTitle>
-                <CardDescription>Actualiza tu información personal y preferencias</CardDescription>
+                <CardDescription>Actualiza o crea tu información y preferencias</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
 
@@ -253,9 +253,9 @@ export default function UserSettingsPage() {
 
                   <FormInput
                     control={form.control}
-                    name="estatus"
-                    label="Estatus"
-                    placeholder="Selecciona un estatus..."
+                    name="status"
+                    label="status"
+                    placeholder="Selecciona un status..."
                     options={statusData}
                   />
 
@@ -312,16 +312,6 @@ export default function UserSettingsPage() {
                     className="uppercase px-6 border-zinc-300 hover:bg-zinc-50"
                   >
                     {isSaving && submitType === 'create_another' ? "Guardando..." : <><PlusCircle className="w-4 h-4 mr-2" /> Guardar y crear otro</>}
-                  </Button>
-
-                  <Button
-                    type="submit"
-                    variant="outline"
-                    disabled={isSaving}
-                    onClick={() => setSubmitType('continue_editing')}
-                    className="uppercase px-6 border-zinc-300 hover:bg-zinc-50"
-                  >
-                    {isSaving && submitType === 'continue_editing' ? "Guardando..." : <><RotateCcw className="w-4 h-4 mr-2" /> Guardar y seguir editando</>}
                   </Button>
 
                   <Button

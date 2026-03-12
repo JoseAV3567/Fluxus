@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.contrib.auth.hashers import check_password
 from django.utils import timezone
 from django.conf import settings
+from django.utils.translation import gettext_lazy as _
 from datetime import timedelta
 
 
@@ -14,68 +15,59 @@ class UserBehaviorMixin:
     def avatar_url(self):
         return self.avatar.url if self.avatar else None
 
-    # -*- PROPIEDAD GLOBAL PARA EL INICIO DE SESIÓN -*-
+    # -*- Determina si el usuario puede iniciar sesión según su estado -*-
     @property
     def is_active(self):
-        """
-        Django usa esta propiedad internamente para permitir el inicio de sesión.
-        Si esto devuelve False, el usuario NO podrá iniciar sesión, sea quien sea.
-        """
-        if not self.estatus:
+        if not self.status:
             return False
 
-        estatus_usuario_limpio = (
-            unicodedata.normalize("NFKD", self.estatus.name)
+        # Se normaliza para comparar contra el valor "activo" de la BD
+        clean_user_status = (
+            unicodedata.normalize("NFKD", self.status.name)
             .encode("ASCII", "ignore")
             .decode("utf-8")
             .lower()
         )
-        return estatus_usuario_limpio == "activo"
+        return clean_user_status == "activo"
 
-    # -*- LÓGICA DE ACCESO AL PANEL (is_staff) -*-
+    # -*- Define si el usuario tiene acceso al panel de administración -*-
     @property
     def is_staff(self):
-        # 1. REGLA DE ORO: Si el usuario no está "Activo", nadie entra (ni el superusuario).
         if not self.is_active:
             return False
 
-        # 2. Si está activo y es superusuario, entra directo.
         if self.is_superuser:
             return True
 
-        # 3. Si no es superusuario, debe tener el rol "administrador" y ese rol también debe estar activo.
         for role in self.roles.all():
-            nombre_rol_limpio = (
+            clean_role_name = (
                 unicodedata.normalize("NFKD", role.name)
                 .encode("ASCII", "ignore")
                 .decode("utf-8")
                 .lower()
             )
 
-            if nombre_rol_limpio == "administrador":
-                if role.estatus:
-                    nombre_estatus_limpio = (
-                        unicodedata.normalize("NFKD", role.estatus.name)
+            # El rol debe ser "administrador" y estar en estado "activo"
+            if clean_role_name == "administrador":
+                if role.status:
+                    clean_status_name = (
+                        unicodedata.normalize("NFKD", role.status.name)
                         .encode("ASCII", "ignore")
                         .decode("utf-8")
                         .lower()
                     )
-
-                    if nombre_estatus_limpio == "activo":
+                    if clean_status_name == "activo":
                         return True
-
         return False
 
-    # ... (El resto de tus métodos get_all_custom_permissions, has_perm, etc. se quedan igual)
-
-    # -*- HELPER DE NORMALIZACIÓN -*-
+    # -*- Recupera y cachea los nombres de permisos personalizados del usuario -*-
     def get_all_custom_permissions(self):
         if not hasattr(self, "_cached_custom_perms"):
             perms = set()
-            for role in self.roles.prefetch_related("permisos"):
-                for p in role.permisos.all():
+            for role in self.roles.prefetch_related("permissions"):
+                for p in role.permissions.all():
                     p_norm = (
-                        unicodedata.normalize("NFKD", p.nombre)
+                        unicodedata.normalize("NFKD", p.name)
                         .encode("ASCII", "ignore")
                         .decode("utf-8")
                         .lower()
@@ -87,9 +79,8 @@ class UserBehaviorMixin:
     def has_module_perms(self, app_label):
         return self.is_superuser or self.is_staff
 
-    # -*- MAPEO DE PERMISOS -*-
+    # -*- Mapeo de acciones de Django a los strings de permisos en español -*-
     def has_perm(self, perm, obj=None):
-        # -*- SUPERUSER: Acceso total e irrestricto -*-
         if self.is_superuser:
             return True
 
@@ -99,90 +90,86 @@ class UserBehaviorMixin:
         except ValueError:
             return False
 
-        # -*- PROTECCIÓN ABSOLUTA DE LOS MODELOS DE USUARIOS -*-
+        # Restricción de seguridad: no modificar usuarios vía admin si no es superuser
         if app_label == "users":
             if action in ["add", "change", "delete"]:
                 return False
 
-        # -*- EVALUACIÓN POR ROLES -*-
-        mis_permisos = self.get_all_custom_permissions()
+        my_permissions = self.get_all_custom_permissions()
 
-        # Si el usuario no tiene ningún permiso, denegamos todo
-        if not mis_permisos:
+        if not my_permissions:
             return False
 
-        # -*- ROL ELIMINAR -*-
-        # Solo retorna True si explícitamente tiene el permiso "eliminar"
+        # Validación contra los valores literales de la base de datos
         if action == "delete":
-            return "eliminar" in mis_permisos
+            return "eliminar" in my_permissions
 
-        # -*- ROL AGREGAR -*-
         if action == "add":
-            return "agregar" in mis_permisos or "subir archivos" in mis_permisos
+            return "agregar" in my_permissions or "subir archivos" in my_permissions
 
-        # -*- ROL ESCRITURA (Modificar) -*-
         if action == "change":
-            return "escritura" in mis_permisos or "subir archivos" in mis_permisos
+            return "escritura" in my_permissions or "subir archivos" in my_permissions
 
-        # -*- ROL LECTURA -*-
-        # Permitimos 'view' si tiene el rol de lectura, o implícitamente si puede hacer algo más
         if action == "view":
-            permisos_validos = {
+            valid_permissions = {
                 "lectura",
                 "escritura",
                 "agregar",
                 "eliminar",
                 "subir archivos",
             }
-            return bool(permisos_validos.intersection(mis_permisos))
+            return bool(valid_permissions.intersection(my_permissions))
 
         return False
 
-    # -*- LÓGICA DE CONTRASEÑAS Y AVATAR -*-
+    # -*- Verifica si la contraseña ha superado los días de validez configurados -*-
     @property
     def is_password_expired(self):
         if not self.password_last_changed:
             return False
-        dias_vigencia = getattr(settings, "PASSWORD_EXPIRY_DAYS", 90)
-        fecha_expiracion = self.password_last_changed + timedelta(days=dias_vigencia)
-        return timezone.now() > fecha_expiracion
+        expiry_days = getattr(settings, "PASSWORD_EXPIRY_DAYS", 90)
+        expiration_date = self.password_last_changed + timedelta(days=expiry_days)
+        return timezone.now() > expiration_date
 
+    # -*- Calcula cuántos días restan antes de que expire la contraseña -*-
     @property
     def days_until_expiration(self):
         if not self.password_last_changed:
             return 0
-        dias_vigencia = getattr(settings, "PASSWORD_EXPIRY_DAYS", 90)
-        fecha_expiracion = self.password_last_changed + timedelta(days=dias_vigencia)
-        delta = fecha_expiracion - timezone.now()
+        expiry_days = getattr(settings, "PASSWORD_EXPIRY_DAYS", 90)
+        expiration_date = self.password_last_changed + timedelta(days=expiry_days)
+        delta = expiration_date - timezone.now()
         return max(delta.days, 0)
 
+    # -*- Actualiza la contraseña validando que no se repitan las últimas 5 -*-
     def set_password(self, raw_password, check_history=True):
-        PasswordHistory = apps.get_model("users", "PasswordHistory")
+        password_history_model = apps.get_model("users", "PasswordHistory")
 
         if check_history and self.pk:
-            recent_history = PasswordHistory.objects.filter(user=self).order_by(
+            recent_history = password_history_model.objects.filter(user=self).order_by(
                 "-date_created"
             )[:5]
             if self.password and check_password(raw_password, self.password):
                 raise ValidationError(
-                    "No puedes utilizar tu contraseña actual nuevamente."
+                    _("No puedes utilizar tu contraseña actual nuevamente.")
                 )
             for entry in recent_history:
                 if check_password(raw_password, entry.password):
                     raise ValidationError(
-                        "Esta contraseña ya fue utilizada recientemente."
+                        _("Esta contraseña ya fue utilizada recientemente.")
                     )
 
         if self.pk and self.password:
-            PasswordHistory.objects.create(user=self, password=self.password)
+            password_history_model.objects.create(user=self, password=self.password)
 
+        # -*- Mantenimiento del historial: conserva solo los últimos 5 registros -*-
         if self.pk:
             last_five_ids = (
-                PasswordHistory.objects.filter(user=self)
+                password_history_model.objects.filter(user=self)
                 .order_by("-date_created")
                 .values_list("id", flat=True)[:5]
             )
-            PasswordHistory.objects.filter(user=self).exclude(
+            password_history_model.objects.filter(user=self).exclude(
                 id__in=last_five_ids
             ).delete()
 
