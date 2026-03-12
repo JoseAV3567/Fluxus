@@ -38,7 +38,7 @@ export default function UsersPage() {
       if (values && values.length > 0) {
         if (filter.id === "roles") params.roles__name = values.join(",")
         if (filter.id === "permissions") params.roles__permisos__nombre = values.join(",")
-        if (filter.id === "status_name") params.estatus__name = values.join(",")
+        if (filter.id === "status_name") params.status__name = values.join(",")
       }
     })
 

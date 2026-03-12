@@ -1,11 +1,11 @@
-from django.contrib.auth.models import User
+# -*- apps/api/users/views_roles.py -*-
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema
 
 from apps.api.users.filters import RolesFilter
 from apps.api.users.models import Role
-from apps.api.users.serializers import *
+from apps.api.users.serializers import RoleSerializer, RoleSelectSerializer
 from apps.base.viewsets import GenericViewSet
 
 
@@ -15,7 +15,7 @@ class RoleController(GenericViewSet):
     filterset_class = RolesFilter
     # permission_classes = [IsAdminUser | OrReadSelect]
     serializers = {
-        "default": RoleSelectSerializer,
+        "default": RoleSerializer,
         "select": RoleSelectSerializer,
     }
     search_fields = [
@@ -24,6 +24,7 @@ class RoleController(GenericViewSet):
     ]
 
     def list(self, request, *args, **kwargs):
+        # -*- Obtiene el listado de roles con soporte para paginación y filtros -*-
         queryset = self.filter_queryset(self.get_queryset())
         page = self.paginate_queryset(queryset)
 
@@ -31,15 +32,17 @@ class RoleController(GenericViewSet):
         return self.get_paginated_response(data=serializer.data)
 
     def retrieve(self, request, pk):
-        user = self.get_object(pk)
-        user_serializer = self.get_serializer(user)
+        # -*- Recupera la información detallada de un rol específico -*-
+        instance = self.get_object(pk)
+        role_serializer = self.get_serializer(instance)
         data = {
             "msg": "OK",
-            "data": user_serializer.data,
+            "data": role_serializer.data,
         }
         return Response(data, status=200)
 
     def create(self, request):
+        # -*- Crea un nuevo rol validando los datos de entrada -*-
         serializer = self.get_serializer(data=request.data)
         if serializer.is_valid():
             serializer.save()
@@ -54,8 +57,9 @@ class RoleController(GenericViewSet):
         )
 
     def partial_update(self, request, pk):
-        data = self.get_object(pk)
-        serializer = self.get_serializer(data, data=request.data, partial=True)
+        # -*- Actualización parcial de los atributos de un rol -*-
+        instance = self.get_object(pk)
+        serializer = self.get_serializer(instance, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
             return Response({"message": "Registro actualizado correctamente"})
@@ -69,30 +73,10 @@ class RoleController(GenericViewSet):
 
     @action(detail=False, url_name="select", methods=["get"], url_path="select")
     def select(self, request):
+        # -*- Endpoint para cargar selectores con roles en estado activo -*-
         queryset = self.filter_queryset(
-            Role.objects.only("pk", "name").filter(estatus__name="ACTIVO")
+            Role.objects.only("pk", "name").filter(status__name="ACTIVO")
         )
         serializer = self.get_serializer(queryset, many=True)
 
         return Response(serializer.data)
-
-    # @action(
-    #     detail=False,
-    #     url_name="password-encrypt",
-    #     methods=["GET"],
-    #     url_path="password-encrypt",
-    # )
-    # def PASSWORD(self, request):
-    #     data = User.objects.all()
-
-    #     # for item in data:
-    #     #     usuario = User.objects.get(username=item.username)
-    #     #     usuario.set_password(item.password)
-    #     #     usuario.save()
-    #     # users = User.objects.filter(roles=None)
-    #     # for user in users:
-    #     #     if user.username != "admin":
-    #     #         alumno_role = Role.objects.get(name="ALUMNO")
-    #     #         user.roles.add(alumno_role)
-
-    #     return Response("exito papu")

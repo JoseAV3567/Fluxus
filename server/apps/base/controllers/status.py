@@ -71,6 +71,22 @@ class StatusController(GenericViewSet):
                 status=400,
             )
 
+    def partial_update(self, request, pk):
+        data = self.get_object(pk)
+
+        serializer = self.get_serializer(data, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"message": "Registro actualizado correctamente"})
+
+        return Response(
+            {
+                "error": "Error al actualizar el Registro",
+                "errors": serializer.errors,
+            },
+            status=400,
+        )
+
     @action(detail=False, url_name="select", methods=["get"], url_path="select")
     def select(self, request):
         queryset = self.filter_queryset(Status.objects.only("pk", "name"))

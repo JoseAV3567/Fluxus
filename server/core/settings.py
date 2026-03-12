@@ -324,7 +324,7 @@ UNFOLD = {
                     {
                         "title": _("Permisos"),
                         "icon": "lock",
-                        "link": reverse_lazy("admin:users_permiso_changelist"),
+                        "link": reverse_lazy("admin:users_permission_changelist"),
                     },
                     {
                         "title": "Log de Auditoría",

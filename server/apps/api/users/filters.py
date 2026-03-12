@@ -1,52 +1,55 @@
+# -*- apps/api/users/filters.py -*-
 from django_filters import rest_framework as filters
-from apps.api.users.models import *
+from apps.api.users.models import User, Role, Permission
 
 
 class CharInFilter(filters.BaseInFilter, filters.CharFilter):
     pass
 
 
+# -*- Filtros para la entidad Usuario -*-
 class UserFilter(filters.FilterSet):
+    # Filtros por nombre de rol, nombre de estatus y nombre de permisos
     roles__name = CharInFilter(field_name="roles__name", lookup_expr="in")
-    estatus__name = CharInFilter(field_name="estatus__name", lookup_expr="in")
-    roles__permisos__nombre = CharInFilter(
-        field_name="roles__permisos__nombre", lookup_expr="in"
+    status__name = CharInFilter(field_name="status__name", lookup_expr="in")
+    roles__permissions__name = CharInFilter(
+        field_name="roles__permissions__name", lookup_expr="in"
     )
 
     class Meta:
         model = User
-        fields = ["roles__name", "estatus__name", "roles__permisos__nombre"]
+        fields = ["roles__name", "status__name", "roles__permissions__name"]
 
-    # --- AGREGAMOS ESTO ---
     @property
     def qs(self):
-        # Obtenemos el QuerySet original ya filtrado
+        # -*- Se aplica distinct para evitar duplicados por los JOINs de roles/permisos -*-
         parent_qs = super().qs
-        # Le aplicamos distinct() para eliminar los duplicados generados por los JOINs
         return parent_qs.distinct()
 
 
+# -*- Filtros para la entidad Rol -*-
 class RolesFilter(filters.FilterSet):
-    estatus__name = CharInFilter(field_name="estatus__name", lookup_expr="in")
-    permisos__nombre = CharInFilter(field_name="permisos__nombre", lookup_expr="in")
+    status__name = CharInFilter(field_name="status__name", lookup_expr="in")
+    permissions__name = CharInFilter(field_name="permissions__name", lookup_expr="in")
     name = CharInFilter(field_name="name", lookup_expr="in")
 
     class Meta:
         model = Role
-        fields = ["estatus__name", "permisos__nombre", "name"]
+        fields = ["status__name", "permissions__name", "name"]
 
     @property
     def qs(self):
         return super().qs.distinct()
 
 
+# -*- Filtros para la entidad Permiso -*-
 class PermissionFilter(filters.FilterSet):
-    estatus__name = CharInFilter(field_name="estatus__name", lookup_expr="in")
-    nombre = CharInFilter(field_name="nombre", lookup_expr="in")
+    status__name = CharInFilter(field_name="status__name", lookup_expr="in")
+    name = CharInFilter(field_name="name", lookup_expr="in")
 
     class Meta:
-        model = Permiso
-        fields = ["estatus__name", "nombre"]
+        model = Permission
+        fields = ["status__name", "name"]
 
     @property
     def qs(self):

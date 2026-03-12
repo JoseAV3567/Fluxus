@@ -32,7 +32,7 @@ const getUserSchema = (isEditMode: boolean) => {
     password: z.string().optional(),
     confirmPassword: z.string().optional(),
     roles: z.array(z.string()).min(1, "DEBES SELECCIONAR AL MENOS UN PERMISO"),
-    estatus: z.string().min(1, "EL ESTATUS ES OBLIGATORIO"),
+    status: z.string().min(1, "EL status ES OBLIGATORIO"),
     isSuperuser: z.boolean(),
   }).superRefine((data, ctx) => {
     if (!isEditMode && (!data.password || data.password.length === 0)) {
@@ -70,7 +70,7 @@ export default function UserSettingsPage() {
       password: "",
       confirmPassword: "",
       roles: [],
-      estatus: "",
+      status: "",
       isSuperuser: false,
     },
   })
@@ -101,7 +101,7 @@ export default function UserSettingsPage() {
         password: "", // Lo dejamos vacío por seguridad, a menos que quiera cambiarla
         confirmPassword: "",
         roles: userData.roles?.map((r: any) => String(r.value)) || [],
-        estatus: userData.estatus ? String(userData.estatus.value) : "",
+        status: userData.status ? String(userData.status.value) : "",
         isSuperuser: userData.is_superuser || false,
       });
 
@@ -122,7 +122,7 @@ export default function UserSettingsPage() {
     // Solo enviamos la contraseña si fue escrita (útil en edición)
     if (data.password) formData.append('password', data.password)
 
-    if (data.estatus) formData.append('estatus', data.estatus)
+    if (data.status) formData.append('status', data.status)
     formData.append('is_superuser', String(data.isSuperuser))
     data.roles.forEach((roleId) => formData.append('roles', roleId))
     if (avatarFile) formData.append('avatar', avatarFile)
@@ -253,9 +253,9 @@ export default function UserSettingsPage() {
 
                   <FormInput
                     control={form.control}
-                    name="estatus"
-                    label="Estatus"
-                    placeholder="Selecciona un estatus..."
+                    name="status"
+                    label="status"
+                    placeholder="Selecciona un status..."
                     options={statusData}
                   />
 
