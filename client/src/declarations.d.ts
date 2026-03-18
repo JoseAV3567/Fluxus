@@ -10,3 +10,4 @@ declare module '@/services/users.services';
 declare module '@/services/base.services';
 declare module '@/services/permissions.services';
 declare module '@/services/roles.services';
+declare module '@/services/notification.services';
