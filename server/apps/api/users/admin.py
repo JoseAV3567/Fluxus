@@ -8,8 +8,9 @@ from django.utils import timezone
 from unfold.admin import ModelAdmin
 from django.utils.safestring import mark_safe
 
-from .models import User, Role, Permission, PasswordHistory
+from .models import *
 from .forms import RoleAdminForm, UserChangeForm
+
 
 # -*- 2. ADMIN DE CATÁLOGOS -*-
 @admin.register(Permission)
@@ -264,3 +265,18 @@ class CustomUserAdmin(BaseUserAdmin, ModelAdmin):
         )
 
     avatar_preview_large.short_description = "Vista Previa"
+
+
+@admin.register(Notification)
+class NotificationAdmin(ModelAdmin):
+    list_display = (
+        "id",
+        "title",
+        "description",
+        "is_read",
+        "user",
+    )
+    search_fields = ("title",)
+    list_filter = ("is_read",)
+    list_display_links = ("id", "title", "is_read")
+    

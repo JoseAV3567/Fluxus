@@ -1,5 +1,4 @@
 from django.db import models
-from apps.base.choices import *
 from unfold.paginator import InfinitePaginator
 
 
@@ -35,3 +34,41 @@ class Status(models.Model):
 
     def __str__(self):
         return f"{self.name}"
+
+class Pais(models.Model):
+    nombre = models.CharField(max_length=100)
+    id_estatus = models.IntegerField()
+
+    class Meta:
+        db_table = 'FLUXUS_CAT_PAIS'
+        verbose_name = 'País'
+        verbose_name_plural = 'Países'
+
+    def __str__(self):
+        return self.nombre
+
+
+class Estado(models.Model):
+    nombre = models.CharField(max_length=100)
+    pais = models.ForeignKey(Pais, on_delete=models.CASCADE, db_column='id_pais')
+
+    class Meta:
+        db_table = 'FLUXUS_CAT_ESTADO'
+        verbose_name = 'Estado'
+        verbose_name_plural = 'Estados'
+
+    def __str__(self):
+        return self.nombre
+
+
+class Ciudad(models.Model):
+    nombre = models.CharField(max_length=100)
+    estado = models.ForeignKey(Estado, on_delete=models.CASCADE, db_column='id_estados')
+
+    class Meta:
+        db_table = 'FLUXUS_CAT_CIUDAD'
+        verbose_name = 'Ciudad'
+        verbose_name_plural = 'Ciudades'
+
+    def __str__(self):
+        return self.nombre
