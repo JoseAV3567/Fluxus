@@ -2,8 +2,7 @@ from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from django.utils import timezone
-from apps.api.users.models import User, PasswordHistory
-from apps.api.users.models import Role, Permission
+from apps.api.users.models import *
 
 
 # -*- Serializador para la gestión detallada de permisos -*-
@@ -261,3 +260,12 @@ class UserListSerializer(serializers.ModelSerializer):
         return list(
             {perm.name for role in obj.roles.all() for perm in role.permissions.all()}
         )
+
+
+# -*- Serializador para la gestión detallada de notificaciones -*-
+class NotificationSerializer(serializers.ModelSerializer):
+    # status_name = serializers.CharField(source="status.name", read_only=True)
+
+    class Meta:
+        model = Notification
+        fields = "__all__"

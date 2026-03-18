@@ -1,6 +1,6 @@
 # -*- apps/api/users/filters.py -*-
 from django_filters import rest_framework as filters
-from apps.api.users.models import User, Role, Permission
+from apps.api.users.models import *
 
 
 class CharInFilter(filters.BaseInFilter, filters.CharFilter):
@@ -50,6 +50,18 @@ class PermissionFilter(filters.FilterSet):
     class Meta:
         model = Permission
         fields = ["status__name", "name"]
+
+    @property
+    def qs(self):
+        return super().qs.distinct()
+
+
+class NotificationFilter(filters.FilterSet):
+    user__name = CharInFilter(field_name="user__username", lookup_expr="in")
+
+    class Meta:
+        model = Notification
+        fields = ["user__name", "type_notification", "creation_date", "is_read"]
 
     @property
     def qs(self):

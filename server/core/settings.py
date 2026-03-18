@@ -331,6 +331,11 @@ UNFOLD = {
                         "icon": "history_edu",
                         "link": reverse_lazy("admin:auditlog_logentry_changelist"),
                     },
+                    {
+                        "title": "Notificasiones",
+                        "icon": "notifications",
+                        "link": reverse_lazy("admin:users_notification_changelist"),
+                    },
                     # {
                     #     "title": _("Historial Temp/Hum"),
                     #     "icon": "history",
