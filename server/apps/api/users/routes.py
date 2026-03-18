@@ -9,7 +9,7 @@ from apps.api.users.controllers.roles import *
 router = DefaultRouter()
 
 router.register(r"roles", RoleController, basename="roles")
-router.register(r"users", UserController, basename="users")
+router.register(r"users", UserController, basename="")
 router.register(r"permission", PermissionController, basename="permission")
 
 urlpatterns = router.urls

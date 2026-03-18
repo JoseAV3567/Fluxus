@@ -2,13 +2,23 @@ import { lazy } from 'react'
 import { Navigate } from 'react-router-dom'
 import { ProtectedRoute, PublicRoute } from '@/api/autGuards'
 
-// Lazy loading para optimizar el bundle
-const SiteMonitor = lazy(() => import('@/pages/monitor-site/page'))
-const Login = lazy(() => import('@/pages/sign-in/page'))
-const Users = lazy(() => import('@/pages/users/page'))
-const UsersAdd = lazy(() => import('@/pages/users/pageAdd'))
-const Catalogos = lazy(() => import('@/pages/tasks/page'))
-const ForgotPassword = lazy(() => import('@/pages/forgot-password/page'))
+// -*- Lazy loading para optimizar el bundle -*-
+const SiteMonitorPage = lazy(() => import('@/pages/tools/monitor-site/page'))
+const LoginPage = lazy(() => import('@/pages/login/sign-in/page'))
+const UsersPage = lazy(() => import('@/pages/catalogue/users/page'))
+const UsersPageAdd = lazy(() => import('@/pages/catalogue/users/pageAdd'))
+const StatusPage = lazy(() => import('@/pages/catalogue/status/page'))
+const StatusPageAdd = lazy(() => import('@/pages/catalogue/status/pageAdd'))
+const ForgotPasswordPage = lazy(() => import('@/pages/login/forgot-password/page'))
+const ForgotPasswordConfirmPage = lazy(() => import('@/pages/login/forgot-password/pageConfirm'))
+const UnlockCodePage = lazy(() => import('@/pages/login/forgot-password/pageUnlockCode'))
+const PermissionPage = lazy(() => import('@/pages/catalogue/permissions/page'))
+const PermissionPageAdd = lazy(() => import('@/pages/catalogue/permissions/pageAdd'))
+const RolesPage = lazy(() => import('@/pages/catalogue/roles/page'))
+const RolesPageAdd = lazy(() => import('@/pages/catalogue/roles/pageAdd'))
+
+
+
 
 
 export interface RouteConfig {
@@ -22,67 +32,166 @@ export const routes: RouteConfig[] = [
     path: "/",
     element: <Navigate to="/site-monitor" replace />
   },
+
+  // -*- RUTAS PÚBLICAS -*-
   {
     path: "/",
     element: <PublicRoute />,
     children: [
       {
         path: "login",
-        element: <Login />
+        element: <LoginPage />
       },
-    ]
-  },
-  {
-    path: "/",
-    element: <PublicRoute />,
-    children: [
       {
         path: "forgot-password",
-        element: <ForgotPassword />
+        element: <ForgotPasswordPage />
+      },
+      {
+        path: "forgot-password-confirm/:token",
+        element: <ForgotPasswordConfirmPage />
+      },
+      {
+        path: "unlock-account",
+        element: <UnlockCodePage />
       },
     ]
   },
+
+  // -*- RUTAS PROTEGIDAS (BÁSICAS) -*-
   {
     path: "/",
     element: <ProtectedRoute />,
     children: [
       {
         path: "site-monitor",
-        element: <SiteMonitor />
+        element: <SiteMonitorPage />
       },
     ]
   },
 
+  // -*- RUTAS PROTEGIDAS (CON ROLES Y PERMISOS) -*-
   {
     path: "/",
     element: <ProtectedRoute allowedRoles={['ADMINISTRADOR', 'SUPER_ADMIN']} />,
     children: [
-      // ... dentro de routes
+      // -*- CATÁLOGO DE USUARIOS -*-
       {
-        path: "users-cat", // Padre principal
+        path: "users-cat",
         element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
         children: [
           {
-            path: "", // Esto carga en /users-cat
-            element: <Users />
+            path: "",
+            element: <UsersPage />
           },
           {
-            path: "add", // Esto carga en /users-cat/add (se suma al padre)
+            path: "add",
             element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
             children: [
               {
-                path: "", // Ya no repitas "users-cat/add" aquí
-                element: <UsersAdd />
+                path: "",
+                element: <UsersPageAdd />
               }
             ]
           },
           {
-            path: "edit/:id", // Esto carga en /users-cat/edit/:id
+            path: "edit/:id",
             element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
             children: [
               {
                 path: "",
-                element: <UsersAdd />
+                element: <UsersPageAdd />
+              }
+            ]
+          }
+        ]
+      },
+
+      // -*- CATÁLOGO DE ESTATUS -*-
+      {
+        path: "status-cat",
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "",
+            element: <StatusPage />
+          },
+          {
+            path: "add",
+            element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
+            children: [
+              {
+                path: "",
+                element: <StatusPageAdd />
+              }
+            ]
+          },
+          {
+            path: "edit/:id",
+            element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+            children: [
+              {
+                path: "",
+                element: <StatusPageAdd />
+              }
+            ]
+          }
+        ]
+      },
+      {
+        path: "permissions-cat",
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "",
+            element: <PermissionPage />
+          },
+          {
+            path: "add",
+            element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
+            children: [
+              {
+                path: "",
+                element: <PermissionPageAdd />
+              }
+            ]
+          },
+          {
+            path: "edit/:id",
+            element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+            children: [
+              {
+                path: "",
+                element: <PermissionPageAdd />
+              }
+            ]
+          }
+        ]
+      },
+      {
+        path: "roles-cat",
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "",
+            element: <RolesPage />
+          },
+          {
+            path: "add",
+            element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
+            children: [
+              {
+                path: "",
+                element: <RolesPageAdd />
+              }
+            ]
+          },
+          {
+            path: "edit/:id",
+            element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+            children: [
+              {
+                path: "",
+                element: <RolesPageAdd />
               }
             ]
           }

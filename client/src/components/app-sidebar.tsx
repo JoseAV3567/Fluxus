@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { Wrench } from "lucide-react"
+// Importamos los nuevos íconos de Lucide
+import { Wrench, Layers, Activity, Users, Tags } from "lucide-react"
 import { Link } from "react-router-dom"
 import { useSelector } from "react-redux"
 
@@ -19,7 +20,6 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 
-// 1. Añadimos 'allowedPermissions' para que haga match con tus rutas
 const data = {
   navGroups: [
     {
@@ -28,11 +28,12 @@ const data = {
         {
           title: "Herramientas",
           url: "#",
-          icon: Wrench,
+          icon: Wrench, // Se queda la llave para herramientas
           items: [
             {
               title: "Monitor de site",
               url: "/site-monitor",
+              icon: Activity, // Gráfica de pulso para el monitor
             },
           ],
         },
@@ -40,23 +41,35 @@ const data = {
     },
     {
       label: "Administración",
-      // Protegemos el grupo completo por rol (igual que en tus rutas)
       allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'],
       items: [
         {
-          title: "Catalogos",
+          title: "Catálogos",
           url: "#",
-          icon: Wrench,
+          icon: Layers, // Capas para representar catálogos de datos
           items: [
             {
               title: "Usuarios",
               url: "/users-cat",
-              // Protegemos el ítem específico por permiso (igual que en tus rutas)
+              icon: Users, // Múltiples usuarios
               allowedPermissions: ['LECTURA'],
             },
             {
-              title: "Catalogos-Ejemplo",
-              url: "/cat-status",
+              title: "Estatus",
+              url: "/status-cat",
+              icon: Tags, // Etiquetas para los estatus
+              allowedPermissions: ['LECTURA'],
+            },
+            {
+              title: "Permisos",
+              url: "/permissions-cat",
+              icon: Tags, // Etiquetas para los estatus
+              allowedPermissions: ['LECTURA'],
+            },
+            {
+              title: "Roles",
+              url: "/roles-cat",
+              icon: Tags, // Etiquetas para los estatus
               allowedPermissions: ['LECTURA'],
             },
           ],
@@ -67,12 +80,10 @@ const data = {
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  // 1. Traemos el usuario de Redux
   const authUser = useSelector((state: any) => state.auth.user)
 
-  // Aseguramos que los roles y PERMISOS existan
   const userRoles = authUser?.roles || [];
-  const userPermissions = authUser?.permissions || []; // <-- AGREGADO: Traer permisos
+  const userPermissions = authUser?.permissions || [];
 
   const backendUrl = "http://127.0.0.1:8000";
 
@@ -82,31 +93,26 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     avatar: authUser?.avatar?.url ? `${backendUrl}${authUser.avatar.url}` : "",
   }
 
-  // --- LÓGICA DE FILTRADO POR ROLES Y PERMISOS ---
   const checkAccess = (allowedRoles?: string[], allowedPermissions?: string[]) => {
-    // 1. Verificación de Roles
     if (allowedRoles && allowedRoles.length > 0) {
       const hasRole = Array.isArray(userRoles)
         ? userRoles.some((role: string) => allowedRoles.includes(role))
         : allowedRoles.includes(userRoles);
 
-      if (!hasRole) return false; // Si requiere rol y no lo tiene, oculta
+      if (!hasRole) return false;
     }
 
-    // 2. Verificación de Permisos
     if (allowedPermissions && allowedPermissions.length > 0) {
       const hasPermission = Array.isArray(userPermissions)
         ? userPermissions.some((perm: string) => allowedPermissions.includes(perm))
         : allowedPermissions.includes(userPermissions);
 
-      if (!hasPermission) return false; // Si requiere permiso y no lo tiene, oculta
+      if (!hasPermission) return false;
     }
 
-    // Si pasa ambas validaciones (o si no requería ninguna), se muestra
     return true;
   };
 
-  // Filtramos los grupos, items y sub-items dinámicamente pasando roles y permisos
   const filteredNavGroups = data.navGroups
     .filter((group) => checkAccess(group.allowedRoles, group.allowedPermissions))
     .map((group) => ({

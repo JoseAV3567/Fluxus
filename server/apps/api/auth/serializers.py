@@ -42,7 +42,7 @@ class TokenSerializer(TokenObtainPairSerializer):
 
         roles = [
             "ASPIRANTE",
-            "	ASPIRANTE POSGRADO",
+            "ASPIRANTE POSGRADO",
             "ALUMNO",
             "ALUMNO POSGRADO",
             "DOCENTE",

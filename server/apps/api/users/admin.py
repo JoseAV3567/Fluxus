@@ -1,3 +1,4 @@
+# -*- apps/api/users/admin.py -*-
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.http import HttpResponseRedirect
@@ -5,53 +6,49 @@ from django.urls import path, reverse
 from django.utils.html import format_html
 from django.utils import timezone
 from unfold.admin import ModelAdmin
-from apps.api.users.models import Role, Permiso, User
 from django.utils.safestring import mark_safe
 
-from .models import User, Role, Permiso, PasswordHistory
+from .models import User, Role, Permission, PasswordHistory
 from .forms import RoleAdminForm, UserChangeForm
 
 # -*- 2. ADMIN DE CATÁLOGOS -*-
-
-
-@admin.register(Permiso)
-class PermisoAdmin(ModelAdmin):
-    list_display = ("id", "nombre", "estatus")
-    search_fields = ("nombre",)
-    list_filter = ("estatus",)
-    list_display_links = ("id", "nombre", "estatus")
+@admin.register(Permission)
+class PermissionAdmin(ModelAdmin):
+    list_display = ("id", "name", "status")
+    search_fields = ("name",)
+    list_filter = ("status",)
+    list_display_links = ("id", "name", "status")
 
 
 @admin.register(Role)
-class RoleAdmin(ModelAdmin):  # <-- Asegúrate de que esté usando el ModelAdmin de Unfold
-    list_display = ("id", "name", "estatus", "get_permisos")
+class RoleAdmin(ModelAdmin):
+    form = RoleAdminForm
+    list_display = ("id", "name", "status", "get_permissions_display")
     search_fields = ("name",)
-    filter_horizontal = ("permisos",)
+    filter_horizontal = ("permissions",)
 
-    # -*- Optimización (MUY IMPORTANTE): prefetch_related carga los permisos en una sola consulta extra -*-
+    # -*- Optimización: prefetch_related para cargar permisos en una sola consulta -*-
     def get_queryset(self, request):
         queryset = super().get_queryset(request)
-        return queryset.prefetch_related("permisos")
+        return queryset.prefetch_related("permissions")
 
-    def get_permisos(self, obj):
-        return ", ".join([p.nombre for p in obj.permisos.all()])
+    def get_permissions_display(self, obj):
+        return ", ".join([p.name for p in obj.permissions.all()])
 
-    get_permisos.short_description = "Permisos Asignados"
+    get_permissions_display.short_description = "Permisos Asignados"
 
-    # -*- Apagamos los botones nativos de Django (lápiz, cruz, ojo, más) para arreglar el bug visual de Unfold -*-
+    # -*- Desactivar botones nativos para evitar errores visuales en Unfold -*-
     def get_form(self, request, obj=None, **kwargs):
         form = super().get_form(request, obj, **kwargs)
-        if "permisos" in form.base_fields:
-            form.base_fields["permisos"].widget.can_add_related = False
-            form.base_fields["permisos"].widget.can_change_related = False
-            form.base_fields["permisos"].widget.can_delete_related = False
-            form.base_fields["permisos"].widget.can_view_related = False
+        if "permissions" in form.base_fields:
+            form.base_fields["permissions"].widget.can_add_related = False
+            form.base_fields["permissions"].widget.can_change_related = False
+            form.base_fields["permissions"].widget.can_delete_related = False
+            form.base_fields["permissions"].widget.can_view_related = False
         return form
 
 
-# -*- 3. ADMIN DE USUARIO (ACTUALIZADO) -*-
-
-
+# -*- 3. ADMIN DE USUARIO -*-
 @admin.register(User)
 class CustomUserAdmin(BaseUserAdmin, ModelAdmin):
     form = UserChangeForm
@@ -60,12 +57,12 @@ class CustomUserAdmin(BaseUserAdmin, ModelAdmin):
         "avatar_preview",
         "username",
         "email",
-        "estatus",
-        "vigencia_info",
-        "opciones_seguridad",
+        "status",
+        "expiration_info",
+        "security_options",
     )
     list_display_links = ("avatar_preview", "username")
-    list_filter = ("estatus", "is_superuser", "roles")
+    list_filter = ("status", "is_superuser", "roles")
     search_fields = ("username", "email")
     readonly_fields = (
         "avatar_preview_large",
@@ -74,13 +71,12 @@ class CustomUserAdmin(BaseUserAdmin, ModelAdmin):
         "password_last_changed",
     )
 
-    # -*- Interfaz para agregar/quitar Roles fácilmente -*-
     filter_horizontal = ("roles",)
 
     fieldsets = (
         (
             "Información Personal y Avatar",
-            {"fields": ("avatar_preview_large", "avatar", "email", "estatus")},
+            {"fields": ("avatar_preview_large", "avatar", "email", "status")},
         ),
         (
             "Credenciales y Seguridad",
@@ -93,7 +89,7 @@ class CustomUserAdmin(BaseUserAdmin, ModelAdmin):
                     "roles",
                     "is_superuser",
                 ),
-                "description": "Si deseas cambiar la contraseña, escribe la nueva abajo. El sistema validará que no sea una de las últimas 5.",
+                "description": "Si deseas cambiar la contraseña, escribe la nueva arriba. El sistema validará el historial de las últimas 5.",
             },
         ),
         (
@@ -102,154 +98,146 @@ class CustomUserAdmin(BaseUserAdmin, ModelAdmin):
         ),
     )
 
-    # -*- A. RUTAS PERSONALIZADAS (URLs) -*-
+    # -*- A. RUTAS PARA ACCIONES DE SEGURIDAD -*-
 
     def get_urls(self):
         urls = super().get_urls()
         custom_urls = [
             path(
                 "reset-default/<int:user_id>/",
-                self.admin_site.admin_view(self.view_reset_default),
+                self.admin_site.admin_view(self.reset_default_view),
                 name="user_reset_default",
             ),
             path(
                 "restore-history/<int:user_id>/<int:history_id>/",
-                self.admin_site.admin_view(self.view_restore_history),
+                self.admin_site.admin_view(self.restore_history_view),
                 name="user_restore_history",
             ),
         ]
         return custom_urls + urls
 
-    # -*- B. LÓGICA DE VISTAS (Actions) -*-
+    # -*- B. LÓGICA DE ACCIONES (VISTAS) -*-
 
-    def view_reset_default(self, request, user_id):
-        """Asigna una contraseña genérica SIN validar historial."""
+    def reset_default_view(self, request, user_id):
+        """Asigna contraseña genérica saltando validación de historial."""
         user = self.get_object(request, user_id)
         if user:
-            nuevo_pass = f"{user.username}Fluxus{user.id}"
-
-            # -*- Al pasar check_history=False, saltamos la validación de las últimas 5 pero SÍ se guarda la actual en el historial -*-
-            user.set_password(nuevo_pass, check_history=False)
+            temp_pass = f"{user.username}Fluxus{user.id}"
+            # Se usa check_history=False para permitir el reseteo administrativo
+            user.set_password(temp_pass, check_history=False)
             user.save()
 
             messages.success(
                 request,
                 format_html(
-                    "Contraseña de <b>{}</b> reseteada a: <code>{}</code><br>Vigencia reiniciada.",
+                    "Contraseña de <b>{}</b> reseteada a: <code>{}</code>",
                     user.username,
-                    nuevo_pass,
+                    temp_pass,
                 ),
             )
         return HttpResponseRedirect(request.META.get("HTTP_REFERER", "/admin/"))
 
-    def view_restore_history(self, request, user_id, history_id):
-        """Restaura una contraseña antigua (Hash directo)."""
+    def restore_history_view(self, request, user_id, history_id):
+        """Restaura un hash de contraseña previo del historial."""
         try:
             user = self.get_object(request, user_id)
-            history_item = PasswordHistory.objects.get(pk=history_id, user=user)
+            history_entry = PasswordHistory.objects.get(pk=history_id, user=user)
 
-            # -*- Guardamos la contraseña ACTUAL en el historial antes de quitarla -*-
+            # Resguardar contraseña actual antes de restaurar
             if user.password:
                 PasswordHistory.objects.create(user=user, password=user.password)
 
-            # -*- Restauramos el Hash antiguo directamente sin usar set_password() -*-
-            user.password = history_item.password
+            user.password = history_entry.password
             user.password_last_changed = timezone.now()
             user.save()
 
-            # -*- Limpiamos historial si excede 5 versiones -*-
-            last_five = (
+            # -*- Mantenimiento: limpiar historial antiguo excedente -*-
+            last_five_ids = (
                 PasswordHistory.objects.filter(user=user)
                 .order_by("-date_created")
                 .values_list("id", flat=True)[:5]
             )
-            PasswordHistory.objects.filter(user=user).exclude(id__in=last_five).delete()
+            PasswordHistory.objects.filter(user=user).exclude(
+                id__in=last_five_ids
+            ).delete()
 
             messages.success(
                 request,
-                f"Contraseña restaurada exitosamente (Versión del {history_item.date_created.strftime('%d/%m/%Y')})",
+                f"Contraseña restaurada (Versión del {history_entry.date_created.strftime('%d/%m/%Y')})",
             )
         except Exception as e:
             messages.error(request, f"Error al restaurar: {str(e)}")
 
         return HttpResponseRedirect(request.META.get("HTTP_REFERER", "/admin/"))
 
-    # -*- C. RENDERIZADO VISUAL (UI Methods) -*-
+    # -*- C. COMPONENTES VISUALES (UI) -*-
 
-    def vigencia_info(self, obj):
+    def expiration_info(self, obj):
+        """Muestra visualmente los días restantes de la contraseña."""
         if not obj.password_last_changed:
-            # -*- Usar mark_safe para HTML estático -*-
             return mark_safe(
-                '<span style="color: #991b1b; font-weight: bold; font-size: 11px;">⚠ Sin fecha</span>'
+                '<span style="color: #991b1b; font-size: 11px;">⚠ Sin fecha</span>'
             )
 
-        dias_restantes = obj.days_until_expiration
+        days_left = obj.days_until_expiration
 
-        if dias_restantes <= 0:
-            color = "#ef4444"
-            texto = "Expirada"
-            bg = "#fee2e2"
-        elif dias_restantes <= 7:
-            color = "#f59e0b"
-            texto = f"{dias_restantes} días"
-            bg = "#fef3c7"
+        if days_left <= 0:
+            color, text, bg = "#ef4444", "Expirada", "#fee2e2"
+        elif days_left <= 7:
+            color, text, bg = "#f59e0b", f"{days_left} días", "#fef3c7"
         else:
-            color = "#10b981"
-            texto = f"{dias_restantes} días"
-            bg = "#d1fae5"
+            color, text, bg = "#10b981", f"{days_left} días", "#d1fae5"
 
         return format_html(
             '<div style="background-color: {}; color: {}; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; text-align: center; width: fit-content;">{}</div>',
             bg,
             color,
-            texto,
+            text,
         )
 
-    vigencia_info.short_description = "Caducidad"
+    expiration_info.short_description = "Caducidad"
 
-    def opciones_seguridad(self, obj):
+    def security_options(self, obj):
+        """Menú de acciones rápidas para reset y restauración."""
         url_reset = reverse("admin:user_reset_default", args=[obj.pk])
-        historial = obj.password_history.all().order_by("-date_created")[:5]
+        history = obj.password_history.all().order_by("-date_created")[:5]
 
-        if historial:
+        if history:
             options_html = ""
-            for item in historial:
+            for item in history:
                 url_restore = reverse(
                     "admin:user_restore_history", args=[obj.pk, item.pk]
                 )
-                fecha = item.date_created.strftime("%d/%b %H:%M")
+                date_str = item.date_created.strftime("%d/%b %H:%M")
                 options_html += (
-                    f'<option value="{url_restore}">Versión {fecha}</option>'
+                    f'<option value="{url_restore}">Versión {date_str}</option>'
                 )
 
-            select_ui = f"""
+            select_html = f"""
                 <select onchange="if(this.value && confirm('¿Restaurar esta versión?')) window.location.href=this.value;" 
                         style="width: 100%; border: 1px solid #d1d5db; border-radius: 6px; padding: 4px; font-size: 10px; cursor:pointer;">
-                    <option value="" disabled selected>↺ Historial ({historial.count()})</option>
+                    <option value="" disabled selected>↺ Historial ({history.count()})</option>
                     {options_html}
                 </select>
             """
         else:
-            select_ui = '<div style="font-size: 10px; color: #9ca3af; text-align: center; padding: 2px;">Sin historial</div>'
+            select_html = '<div style="font-size: 10px; color: #9ca3af; text-align: center;">Sin historial</div>'
 
-        # -*- Pasar select_ui por mark_safe en lugar de format_html -*-
         return format_html(
             """
             <div style="display: flex; flex-direction: column; gap: 6px; width: 140px;">
-                <a href="{}" onclick="return confirm('¿Resetear a clave por defecto? Esta acción ignora el historial.');"
-                   style="background-color: #fee2e2; color: #991b1b; padding: 4px; border-radius: 6px; 
-                          text-decoration: none; font-size: 10px; font-weight: bold; text-align: center; border: 1px solid #fecaca; transition: 0.2s;"
-                   onmouseover="this.style.backgroundColor='#fecaca'" onmouseout="this.style.backgroundColor='#fee2e2'">
+                <a href="{}" onclick="return confirm('¿Resetear a clave por defecto?');"
+                   style="background-color: #fee2e2; color: #991b1b; padding: 4px; border-radius: 6px; text-decoration: none; font-size: 10px; font-weight: bold; text-align: center; border: 1px solid #fecaca;">
                    ⚠ RESET DEFAULT
                 </a>
                 {}
             </div>
             """,
             url_reset,
-            mark_safe(select_ui),
+            mark_safe(select_html),
         )
 
-    opciones_seguridad.short_description = "Gestión Claves"
+    security_options.short_description = "Gestión Claves"
 
     def avatar_preview(self, obj):
         if obj.avatar:
@@ -257,8 +245,6 @@ class CustomUserAdmin(BaseUserAdmin, ModelAdmin):
                 '<img src="{}" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid #e5e7eb;" />',
                 obj.avatar.url,
             )
-
-        # -*- Usar mark_safe -*-
         return mark_safe(
             '<div style="width: 32px; height: 32px; border-radius: 50%; background: #f3f4f6; display: flex; align-items: center; justify-content: center; font-size: 9px; color: #9ca3af;">N/A</div>'
         )
@@ -268,15 +254,11 @@ class CustomUserAdmin(BaseUserAdmin, ModelAdmin):
     def avatar_preview_large(self, obj):
         if obj.avatar:
             return format_html(
-                """
-                <div style="display: flex; justify-content: center; margin-bottom: 10px;">
-                    <img src="{}" style="width: 150px; height: 150px; border-radius: 50%; object-fit: cover; border: 4px solid #fff; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);" />
-                </div>
-                """,
+                '<div style="display: flex; justify-content: center; margin-bottom: 10px;">'
+                '<img src="{}" style="width: 150px; height: 150px; border-radius: 50%; object-fit: cover; border: 4px solid #fff; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);" />'
+                "</div>",
                 obj.avatar.url,
             )
-
-        # -*- Usar mark_safe -*-
         return mark_safe(
             '<div style="text-align: center; color: #9ca3af; padding: 10px;">Sin imagen</div>'
         )

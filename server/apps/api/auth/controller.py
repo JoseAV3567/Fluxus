@@ -1,16 +1,19 @@
+# -*- apps/api/auth/views.py -*-
 import os
 from drf_spectacular.utils import extend_schema
 from django.contrib.auth import authenticate, get_user_model
-from django.contrib.auth.models import update_last_login # <-- IMPORTANTE: Importamos esta función
+from django.contrib.auth.models import update_last_login
 from django.core.cache import cache
 from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView
 
-from apps.api.auth.serializers import *
-from apps.api.users.models import *
+from apps.api.auth.serializers import TokenSerializer
+from apps.api.users.models import Permission, Role  # Cambio a Permission
 from apps.base.models import Status
+from apps.api.auth.serializers import *
 
 User = get_user_model()
+
 
 @extend_schema(tags=["Auth"])
 class Login(TokenObtainPairView):
@@ -20,25 +23,28 @@ class Login(TokenObtainPairView):
         username = request.data.get("username", "")
         password = request.data.get("password", "")
 
-        # --- 1. VALIDACIÓN PREVIA DE ESTATUS ---
+        # -*- 1. VALIDACIÓN PREVIA DE ESTATUS (Coincidencia con Mixin) -*-
         try:
             user_instance = User.objects.get(username=username)
-            estatus_actual = (
-                user_instance.estatus.name
-                if hasattr(user_instance.estatus, "name")
-                else str(user_instance.estatus)
+            # Acceso al campo 'status' en inglés
+            status_name = (
+                user_instance.status.name
+                if hasattr(user_instance.status, "name")
+                else str(user_instance.status)
             )
 
-            if estatus_actual.upper() != "ACTIVO":
+            if status_name.upper() != "ACTIVO":
                 return Response(
-                    {"error": f"Tu cuenta esta {estatus_actual.lower()} porfavor comunicate con un administrador"},
+                    {
+                        "error": f"Tu cuenta está {status_name.lower()}, por favor comunícate con un administrador"
+                    },
                     status=403,
                 )
         except User.DoesNotExist:
             user_instance = None
             pass
 
-        # --- 2. INTENTO DE AUTENTICACIÓN ---
+        # -*- 2. INTENTO DE AUTENTICACIÓN -*-
         user = authenticate(username=username, password=password)
         cache_key = f"login_attempts_{username}"
 
@@ -46,19 +52,20 @@ class Login(TokenObtainPairView):
             # ✅ LOGIN EXITOSO
             cache.delete(cache_key)
 
-            # --- REGISTRAR EL ÚLTIMO ACCESO ---
-            # Esto actualiza el campo 'last_login' de AbstractBaseUser con la fecha y hora actual
-            update_last_login(None, user) 
+            # Actualiza el campo 'last_login' automáticamente
+            update_last_login(None, user)
 
             login_serializer = self.serializer_class(data=request.data)
             if login_serializer.is_valid():
                 user_serializer = UserCustomSerializer(user)
 
+                # -*- Recuperación de permisos activos (Uso de Permission y status) -*-
                 raw_permissions = (
-                    Permiso.objects.filter(
-                        roles__usuarios=user, estatus__name__iexact="ACTIVO"
+                    Permission.objects.filter(
+                        roles__users=user,  # 'users' es el related_name del modelo
+                        status__name__iexact="ACTIVO",
                     )
-                    .values_list("nombre", flat=True)
+                    .values_list("name", flat=True)
                     .distinct()
                 )
 
@@ -66,7 +73,7 @@ class Login(TokenObtainPairView):
                     "permissions": [p.upper() for p in raw_permissions],
                     "roles": [r.upper() for r in user_serializer.data.get("roles", [])],
                     "avatar": {"url": user.avatar.url if user.avatar else None},
-                    "email": user.email
+                    "email": user.email,
                 }
 
                 response_data = {
@@ -81,30 +88,35 @@ class Login(TokenObtainPairView):
             return Response({"error": "Error al generar credenciales"}, status=400)
 
         else:
-            # ❌ LOGIN FALLIDO (Se mantiene exactamente igual que antes)
+            # ❌ LOGIN FALLIDO
             if user_instance:
-                intentos = cache.get(cache_key, 0)
-                intentos += 1
-                cache.set(cache_key, intentos, timeout=120)
+                attempts = cache.get(cache_key, 0)
+                attempts += 1
+                cache.set(cache_key, attempts, timeout=120)
 
-                if intentos >= 5:
+                # -*- Bloqueo de cuenta tras 5 intentos fallidos -*-
+                if attempts >= 5:
                     try:
-                        estatus_suspendida = Status.objects.get(name__iexact="SUSPENDIDA")
-                        user_instance.estatus = estatus_suspendida
-                        user_instance.save(update_fields=['estatus'])
+                        suspended_status = Status.objects.get(name__iexact="SUSPENDIDA")
+                        user_instance.status = suspended_status
+                        user_instance.save(update_fields=["status"])
                         cache.delete(cache_key)
-                        
+
                         return Response(
-                            {"error": "Tu cuenta ha sido suspendida por múltiples intentos fallidos. Por favor comunícate con un administrador."},
-                            status=403
+                            {
+                                "error": "Tu cuenta ha sido suspendida por múltiples intentos fallidos. Por favor comunícate con un administrador."
+                            },
+                            status=403,
                         )
                     except Status.DoesNotExist:
                         pass
-                
-                intentos_restantes = 5 - intentos
+
+                remaining_attempts = 5 - attempts
                 return Response(
-                    {"error": f"Credenciales inválidas. Te quedan {intentos_restantes} intentos antes de bloquear la cuenta por seguridad."},
-                    status=400
+                    {
+                        "error": f"Credenciales inválidas. Te quedan {remaining_attempts} intentos antes de bloquear la cuenta por seguridad."
+                    },
+                    status=400,
                 )
 
             return Response({"error": "Usuario o contraseña incorrectos"}, status=400)
