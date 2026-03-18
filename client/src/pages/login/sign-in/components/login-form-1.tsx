@@ -114,7 +114,7 @@ export function LoginForm1({
                         <FormControl>
                           <Input
                             type="text"
-                            placeholder="Tu usuario"
+                            placeholder="USUARIO"
                             className="bg-transparent dark:border-zinc-700 dark:text-white"
                             {...field}
                           />

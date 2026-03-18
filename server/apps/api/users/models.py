@@ -13,6 +13,7 @@ from django.apps import apps
 from apps.base.models import Status
 from .utils import user_profile_path
 from .mixins import UserBehaviorMixin
+from apps.api.users.choices import *
 
 
 class Permission(models.Model):
@@ -153,3 +154,38 @@ class PasswordHistory(models.Model):
 
     def __str__(self):
         return f"History for {self.user.username} at {self.date_created}"
+
+
+class Notification(models.Model):
+    type_notification = models.CharField(
+        max_length=255,
+        db_column="tipo_notificacion",
+        verbose_name=_("Notification Type"),
+        choices=TYPE_NOTIFICATIONS_CHOICES,
+    )
+    title = models.CharField(
+        max_length=255, db_column="titulo", verbose_name=_("Title")
+    )
+    description = models.TextField(
+        db_column="descripcion", verbose_name=_("Description")
+    )
+    is_read = models.BooleanField(
+        default=False, db_column="leida", verbose_name=_("Is Read")
+    )
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="notifications",
+        db_column="id_usuario",
+        verbose_name=_("User"),
+    )
+    creation_date = models.DateTimeField("Fecha de creación", auto_now_add=True)
+
+    class Meta:
+        db_table = "FLUXUS_CAT_NOTIFICACIONES"
+        managed = True
+        verbose_name = _("Notification")
+        verbose_name_plural = _("Notifications")
+
+    def __str__(self):
+        return f"{self.title} - {self.user.username}"
