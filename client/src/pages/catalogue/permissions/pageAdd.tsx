@@ -16,145 +16,139 @@ import { showSuccessAlert, showErrorAlert } from "@/components/ui/alerts"
 
 // -*- ENDPOINTS Y SERVICIOS -*-
 import {
-    usePostStatusMutation,
-    usePutStatusMutation,
-    useGetStatusByIdQuery
+    usePostPermissionMutation,
+    usePutPermissionMutation,
+    useGetPermissionByIdQuery,
+} from '@/services/permissions.services'
+
+import {
+    useGetStatusSelectQuery
 } from '@/services/base.services'
 
-// -*- ESQUEMA DE VALIDACIÓN -*-
+// -*- ESQUEMA DE VALIDACIÓN (Solo Name y Status) -*-
 const formSchema = z.object({
-    name: z.string().min(1, "EL NOMBRE DEL ESTATUS ES OBLIGATORIO"),
-    description: z.string().optional(),
+    name: z.string().min(1, "EL NOMBRE DEL PERMISO ES OBLIGATORIO"),
+    status: z.string().min(1, "EL ESTATUS ES REQUERIDO"),
 })
 
-type StatusFormValues = z.infer<typeof formSchema>
+type PermissionFormValues = z.infer<typeof formSchema>
 
-export default function StatusSettingsPage() {
+export default function PermissionSettingsPage() {
     const navigate = useNavigate()
     const { id } = useParams()
     const isEditMode = Boolean(id)
 
-    // -*- ESTADOS LOCALES -*-
-    const [submitType, setSubmitType] = useState<'save' | 'create_another' | 'continue_editing'>('save')
+    const [submitType, setSubmitType] = useState<'save' | 'create_another'>('save')
 
     // -*- CONFIGURACIÓN DEL FORMULARIO -*-
-    const form = useForm<StatusFormValues>({
+    const form = useForm<PermissionFormValues>({
         resolver: zodResolver(formSchema),
         defaultValues: {
             name: "",
-            description: "",
+            status: "",
         },
     })
 
     // -*- HOOKS DE API -*-
-    const { data: statusDataResponse, isLoading: isFetching } = useGetStatusByIdQuery(id)
-    const [postStatus, { isLoading: isCreating }] = usePostStatusMutation()
-    const [putStatus, { isLoading: isUpdating }] = usePutStatusMutation()
-
-    console.log(statusDataResponse?.name)
+    const { data: permissionDataResponse, isLoading: isFetching } = useGetPermissionByIdQuery(id)
+    const [postPermission, { isLoading: isCreating }] = usePostPermissionMutation()
+    const [putPermission, { isLoading: isUpdating }] = usePutPermissionMutation()
+    const { data: statusOptions = [] } = useGetStatusSelectQuery({})
+    console.log(permissionDataResponse)
 
     const isSaving = isCreating || isUpdating
 
     // -*- CARGA DE DATOS PARA EDICIÓN -*-
     useEffect(() => {
-
-        if (isEditMode && statusDataResponse) {
+        if (isEditMode && permissionDataResponse) {
             form.reset({
-                name: statusDataResponse.name || "",
-                description: statusDataResponse.description || "",
+                name: permissionDataResponse?.data?.name || "",
+                status: permissionDataResponse?.data.status?.toString() || "",
             });
         }
-    }, [isEditMode, statusDataResponse, form])
+    }, [isEditMode, permissionDataResponse, form])
 
-    // -*- MANEJO DEL ENVÍO DEL FORMULARIO -*-
-    async function onSubmit(data: StatusFormValues) {
+    // -*- MANEJO DEL ENVÍO -*-
+    async function onSubmit(data: PermissionFormValues) {
         try {
             if (isEditMode) {
-                await putStatus({ id, data }).unwrap()
+                await putPermission({ id, data }).unwrap()
             } else {
-                await postStatus(data).unwrap()
+                await postPermission(data).unwrap()
             }
 
-            // -*- ALERTA DE ÉXITO -*-
             await showSuccessAlert(
                 '¡Proceso completado!',
                 isEditMode
-                    ? 'Los datos del estatus se han actualizado correctamente.'
-                    : 'El nuevo estatus ha sido registrado en el catálogo.'
+                    ? 'El permiso se ha actualizado correctamente.'
+                    : 'El nuevo permiso ha sido registrado.'
             )
 
-            // -*- LÓGICA DE REDIRECCIÓN -*-
             if (submitType === 'save') {
-                navigate("/status-cat/")
-            } else if (submitType === 'create_another') {
+                navigate("/permissions-cat/")
+            } else {
                 if (isEditMode) {
-                    navigate("/status-cat/add")
+                    navigate("/permissions-cat/add")
                 } else {
                     form.reset()
                 }
             }
 
         } catch (error: any) {
-            // -*- ALERTA DE ERROR -*-
-            const errorMessage = error?.data?.message || 'Ocurrió un problema al intentar guardar la información. Por favor, verifica los datos.'
-            showErrorAlert('No se pudo guardar', errorMessage)
+            const errorMessage = error?.data?.message || 'Error al procesar la solicitud.'
+            showErrorAlert('Error', errorMessage)
         }
     }
 
-    // -*- PANTALLA DE CARGA INICIAL -*-
     if (isEditMode && isFetching) {
         return (
-            <BaseLayout title="Cargando..." description="Preparando la información del estatus">
-                <div className="flex justify-center items-center h-64 text-muted-foreground font-medium">
-                    Cargando los detalles del estatus...
+            <BaseLayout title="Cargando..." description="Obteniendo información del permiso">
+                <div className="flex justify-center items-center h-64 text-muted-foreground">
+                    Cargando...
                 </div>
             </BaseLayout>
         )
     }
 
-    // -*- RENDERIZADO PRINCIPAL -*-
     return (
         <BaseLayout
-            title={isEditMode ? "Modificar Estatus" : "Nuevo Estatus"}
-            description={isEditMode ? "Actualiza los detalles del estatus seleccionado en el sistema." : "Registra un nuevo estatus para utilizarlo en tu catálogo."}
+            title={isEditMode ? "Editar Permiso" : "Crear Permiso"}
+            description="Gestiona los nombres y estados de los permisos del sistema."
         >
             <div className="px-4 lg:px-6">
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)}>
                         <Card>
                             <CardHeader>
-                                <CardTitle>{isEditMode ? "Detalles del Estatus" : "Información del Estatus"}</CardTitle>
-                                <CardDescription>Completa los campos requeridos para configurar este registro.</CardDescription>
+                                <CardTitle>{isEditMode ? "Modificar Permiso" : "Nuevo Permiso"}</CardTitle>
+                                <CardDescription>Define el nombre y estado del permiso.</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-6">
-                                <Separator className="mb-8" />
+                                <Separator />
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <FormInput
                                         control={form.control}
                                         name="name"
-                                        label="Nombre del Estatus"
-                                        placeholder="Ej. Activo, En Progreso, Cancelado..."
+                                        label="Nombre del Permiso"
+                                        placeholder="Ej. LECTURA"
                                     />
                                     <FormInput
                                         control={form.control}
-                                        name="description"
-                                        label="Descripción (Opcional)"
-                                        placeholder="Añade una breve explicación sobre el uso de este estatus..."
-                                        isTextarea
+                                        name="status"
+                                        label="Estatus"
+                                        placeholder="Seleccione un estado..."
+                                        options={statusOptions}
                                     />
                                 </div>
 
-                                {/* -*- BOTONES DE ACCIÓN -*- */}
                                 <div className="flex flex-wrap items-center gap-3 pt-6 border-t mt-6">
                                     <Button
                                         type="submit"
                                         disabled={isSaving}
                                         onClick={() => setSubmitType('save')}
-                                        className="uppercase px-8 bg-zinc-900 hover:bg-zinc-800 text-white shadow-sm"
+                                        className="uppercase px-8 bg-zinc-900 text-white"
                                     >
-                                        {isSaving && submitType === 'save'
-                                            ? "Guardando..."
-                                            : <><Save className="w-4 h-4 mr-2" /> {isEditMode ? "Actualizar" : "Guardar"}</>}
+                                        {isSaving && submitType === 'save' ? "Guardando..." : <><Save className="w-4 h-4 mr-2" /> Guardar</>}
                                     </Button>
 
                                     <Button
@@ -162,19 +156,16 @@ export default function StatusSettingsPage() {
                                         variant="outline"
                                         disabled={isSaving}
                                         onClick={() => setSubmitType('create_another')}
-                                        className="uppercase px-6 border-zinc-300 hover:bg-zinc-50"
+                                        className="uppercase px-6"
                                     >
-                                        {isSaving && submitType === 'create_another'
-                                            ? "Procesando..."
-                                            : <><PlusCircle className="w-4 h-4 mr-2" /> Guardar y Registrar Otro</>}
+                                        <PlusCircle className="w-4 h-4 mr-2" /> Guardar y Otro
                                     </Button>
 
                                     <Button
                                         variant="ghost"
                                         type="button"
-                                        disabled={isSaving}
-                                        onClick={() => navigate("/status-cat/")}
-                                        className="uppercase px-6 ml-auto text-muted-foreground hover:text-destructive"
+                                        onClick={() => navigate("/permissions-cat/")}
+                                        className="uppercase px-6 ml-auto"
                                     >
                                         Cancelar
                                     </Button>

@@ -8,6 +8,7 @@ import {
   type OnChangeFn,
   flexRender,
   getCoreRowModel,
+  getFacetedUniqueValues, // <--- 1. Agregamos esto aquí
   useReactTable,
 } from "@tanstack/react-table"
 
@@ -76,7 +77,6 @@ export function DataTable({
   )
 
   const table = useReactTable({
-    // ... todo tu config igualito
     data: tableData,
     columns,
     pageCount: pageCount ?? -1,
@@ -87,6 +87,7 @@ export function DataTable({
     onGlobalFilterChange, 
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
+    getFacetedUniqueValues: getFacetedUniqueValues(), // <--- 2. Lo activamos aquí
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
     state: {
@@ -101,7 +102,6 @@ export function DataTable({
 
   return (
     <div className="w-full space-y-4">
-      {/* ... Tu JSX normal */}
       <DataTableToolbar 
         table={table} 
         globalFilter={globalFilter} 

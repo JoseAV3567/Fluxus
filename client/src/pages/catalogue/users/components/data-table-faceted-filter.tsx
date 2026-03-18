@@ -30,6 +30,7 @@ interface DataTableFacetedFilterProps<TData, TValue> {
     label: string
     value: string
     icon?: React.ComponentType<{ className?: string }>
+    count?: number
   }[]
 }
 
@@ -39,8 +40,33 @@ export function DataTableFacetedFilter<TData, TValue>({
   options,
 }: DataTableFacetedFilterProps<TData, TValue>) {
   const facets = column?.getFacetedUniqueValues()
-  // Ahora el Set almacena los Labels
   const selectedValues = new Set(column?.getFilterValue() as string[])
+
+  // 💡 ESTA ES LA MAGIA: Una función que sabe contar tanto textos simples como arreglos
+  const getFacetCount = (label: string) => {
+    if (!facets) return undefined
+    let count = 0
+    let found = false
+    
+    // Recorremos todo lo que TanStack Table encontró en la columna
+    for (const [key, value] of facets.entries()) {
+      // Si la celda tiene un arreglo (como los Roles o Permisos)
+      if (Array.isArray(key)) {
+        if (key.includes(label)) {
+          count += value
+          found = true
+        }
+      } 
+      // Si la celda tiene un texto normal (como Estatus)
+      else {
+        if (key === label) {
+          count += value
+          found = true
+        }
+      }
+    }
+    return found ? count : undefined
+  }
 
   return (
     <Popover>
@@ -67,12 +93,11 @@ export function DataTableFacetedFilter<TData, TValue>({
                   </Badge>
                 ) : (
                   options
-                    // Comparamos contra option.label
                     .filter((option) => selectedValues.has(option.label))
                     .map((option) => (
                       <Badge
                         variant="secondary"
-                        key={option.value} // El key puede seguir siendo value por ser único
+                        key={option.value}
                         className="rounded-sm px-1 font-normal cursor-pointer"
                       >
                         {option.label}
@@ -91,8 +116,13 @@ export function DataTableFacetedFilter<TData, TValue>({
             <CommandEmpty>No results found.</CommandEmpty>
             <CommandGroup>
               {options.map((option) => {
-                // Verificamos si el LABEL está seleccionado
                 const isSelected = selectedValues.has(option.label)
+                
+                // 💡 Mandamos a llamar nuestra función sumadora
+                const displayCount = option.count !== undefined 
+                  ? option.count 
+                  : getFacetCount(option.label)
+
                 return (
                   <CommandItem
                     key={option.value}
@@ -128,10 +158,10 @@ export function DataTableFacetedFilter<TData, TValue>({
                       <option.icon className="mr-2 h-4 w-4 text-muted-foreground" />
                     )}
                     <span>{option.label}</span>
-                    {/* Nota: facets suele usar el valor real de la data, si tu data tiene values, esto podría no mostrar el conteo correctamente */}
-                    {facets?.get(option.value) && (
+                    
+                    {displayCount !== undefined && displayCount > 0 && (
                       <span className="ml-auto flex h-4 w-4 items-center justify-center font-mono text-xs">
-                        {facets.get(option.value)}
+                        {displayCount}
                       </span>
                     )}
                   </CommandItem>
