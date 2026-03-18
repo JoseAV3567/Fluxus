@@ -8,3 +8,5 @@ declare module '@/assets/fluxus_logo_f.png'
 declare module '@/services/monitoring.services';
 declare module '@/services/users.services';
 declare module '@/services/base.services';
+declare module '@/services/permissions.services';
+declare module '@/services/roles.services';

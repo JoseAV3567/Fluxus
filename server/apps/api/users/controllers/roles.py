@@ -43,6 +43,7 @@ class RoleController(GenericViewSet):
 
     def create(self, request):
         # -*- Crea un nuevo rol validando los datos de entrada -*-
+        print(request.data)
         serializer = self.get_serializer(data=request.data)
         if serializer.is_valid():
             serializer.save()

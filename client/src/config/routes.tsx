@@ -3,15 +3,23 @@ import { Navigate } from 'react-router-dom'
 import { ProtectedRoute, PublicRoute } from '@/api/autGuards'
 
 // -*- Lazy loading para optimizar el bundle -*-
-const SiteMonitor = lazy(() => import('@/pages/tools/monitor-site/page'))
-const Login = lazy(() => import('@/pages/login/sign-in/page'))
-const Users = lazy(() => import('@/pages/catalogue/users/page'))
-const UsersAdd = lazy(() => import('@/pages/catalogue/users/pageAdd'))
-const CatStatus = lazy(() => import('@/pages/catalogue/status/page'))
-const StatusAdd = lazy(() => import('@/pages/catalogue/status/pageAdd'))
-const ForgotPassword = lazy(() => import('@/pages/login/forgot-password/page'))
-const ForgotPasswordConfirm = lazy(() => import('@/pages/login/forgot-password/pageConfirm'))
-const UnlockCode = lazy(() => import('@/pages/login/forgot-password/pageUnlockCode'))
+const SiteMonitorPage = lazy(() => import('@/pages/tools/monitor-site/page'))
+const LoginPage = lazy(() => import('@/pages/login/sign-in/page'))
+const UsersPage = lazy(() => import('@/pages/catalogue/users/page'))
+const UsersPageAdd = lazy(() => import('@/pages/catalogue/users/pageAdd'))
+const StatusPage = lazy(() => import('@/pages/catalogue/status/page'))
+const StatusPageAdd = lazy(() => import('@/pages/catalogue/status/pageAdd'))
+const ForgotPasswordPage = lazy(() => import('@/pages/login/forgot-password/page'))
+const ForgotPasswordConfirmPage = lazy(() => import('@/pages/login/forgot-password/pageConfirm'))
+const UnlockCodePage = lazy(() => import('@/pages/login/forgot-password/pageUnlockCode'))
+const PermissionPage = lazy(() => import('@/pages/catalogue/permissions/page'))
+const PermissionPageAdd = lazy(() => import('@/pages/catalogue/permissions/pageAdd'))
+const RolesPage = lazy(() => import('@/pages/catalogue/roles/page'))
+const RolesPageAdd = lazy(() => import('@/pages/catalogue/roles/pageAdd'))
+
+
+
+
 
 export interface RouteConfig {
   path: string
@@ -32,19 +40,19 @@ export const routes: RouteConfig[] = [
     children: [
       {
         path: "login",
-        element: <Login />
+        element: <LoginPage />
       },
       {
         path: "forgot-password",
-        element: <ForgotPassword />
+        element: <ForgotPasswordPage />
       },
       {
         path: "forgot-password-confirm/:token",
-        element: <ForgotPasswordConfirm />
+        element: <ForgotPasswordConfirmPage />
       },
       {
         path: "unlock-account",
-        element: <UnlockCode />
+        element: <UnlockCodePage />
       },
     ]
   },
@@ -56,7 +64,7 @@ export const routes: RouteConfig[] = [
     children: [
       {
         path: "site-monitor",
-        element: <SiteMonitor />
+        element: <SiteMonitorPage />
       },
     ]
   },
@@ -73,7 +81,7 @@ export const routes: RouteConfig[] = [
         children: [
           {
             path: "",
-            element: <Users />
+            element: <UsersPage />
           },
           {
             path: "add",
@@ -81,7 +89,7 @@ export const routes: RouteConfig[] = [
             children: [
               {
                 path: "",
-                element: <UsersAdd />
+                element: <UsersPageAdd />
               }
             ]
           },
@@ -91,7 +99,7 @@ export const routes: RouteConfig[] = [
             children: [
               {
                 path: "",
-                element: <UsersAdd />
+                element: <UsersPageAdd />
               }
             ]
           }
@@ -105,7 +113,7 @@ export const routes: RouteConfig[] = [
         children: [
           {
             path: "",
-            element: <CatStatus />
+            element: <StatusPage />
           },
           {
             path: "add",
@@ -113,7 +121,7 @@ export const routes: RouteConfig[] = [
             children: [
               {
                 path: "",
-                element: <StatusAdd />
+                element: <StatusPageAdd />
               }
             ]
           },
@@ -123,12 +131,73 @@ export const routes: RouteConfig[] = [
             children: [
               {
                 path: "",
-                element: <StatusAdd />
+                element: <StatusPageAdd />
               }
             ]
           }
         ]
       },
+      {
+        path: "permissions-cat",
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "",
+            element: <PermissionPage />
+          },
+          {
+            path: "add",
+            element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
+            children: [
+              {
+                path: "",
+                element: <PermissionPageAdd />
+              }
+            ]
+          },
+          {
+            path: "edit/:id",
+            element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+            children: [
+              {
+                path: "",
+                element: <PermissionPageAdd />
+              }
+            ]
+          }
+        ]
+      },
+      {
+        path: "roles-cat",
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "",
+            element: <RolesPage />
+          },
+          {
+            path: "add",
+            element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
+            children: [
+              {
+                path: "",
+                element: <RolesPageAdd />
+              }
+            ]
+          },
+          {
+            path: "edit/:id",
+            element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+            children: [
+              {
+                path: "",
+                element: <RolesPageAdd />
+              }
+            ]
+          }
+        ]
+      },
+
     ]
   }
 ];

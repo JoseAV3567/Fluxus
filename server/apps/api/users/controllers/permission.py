@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema
 
 from apps.api.users.filters import PermissionFilter
-from apps.api.users.models import Role, Permission # Cambio a Permission
+from apps.api.users.models import Role, Permission  # Cambio a Permission
 from apps.api.users.serializers import *
 from apps.base.viewsets import GenericViewSet
 
@@ -20,7 +20,7 @@ class PermissionController(GenericViewSet):
     }
     search_fields = [
         "id",
-        "name", # Antes nombre
+        "name",  # Antes nombre
     ]
 
     def list(self, request, *args, **kwargs):
@@ -75,7 +75,7 @@ class PermissionController(GenericViewSet):
     def select(self, request):
         # -*- Endpoint optimizado para selectores (Dropdowns) de permisos activos -*-
         queryset = self.filter_queryset(
-            Permission.objects.only("pk", "name").filter(status__name="activo")
+            Permission.objects.only("pk", "name").filter(status__name="ACTIVO")
         )
         serializer = self.get_serializer(queryset, many=True)
 

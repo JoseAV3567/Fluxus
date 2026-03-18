@@ -1,3 +1,5 @@
+"use client"
+
 import type { Column, ColumnDef, Row } from "@tanstack/react-table"
 import { ArrowDown, ArrowUp, ChevronsUpDown, EyeOff, Pencil } from "lucide-react"
 
@@ -17,7 +19,6 @@ export function DataTableColumnHeader<TData, TValue>({ column, title, className 
     <div className={cn("flex w-full justify-center", className)}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          {/* Usamos mx-auto para centrar el botón dentro del th que está alineado a la izquierda por defecto */}
           <Button variant="ghost" size="sm" className="mx-auto flex h-8 items-center justify-center data-[state=open]:bg-accent cursor-pointer hover:bg-muted">
             <span>{title}</span>
             {column.getIsSorted() === "desc" ? (
@@ -54,7 +55,7 @@ export function DataTableRowActions<TData>({ row }: { row: Row<TData> }) {
     <Button
       variant="ghost"
       className="mx-auto flex h-8 w-8 p-0 hover:bg-muted cursor-pointer"
-      onClick={() => navigate(`/status-cat/edit/${data?.id}`)}
+      onClick={() => navigate(`/permissions-cat/edit/${data?.id}`)}
     >
       <Pencil className="h-4 w-4" />
       <span className="sr-only">Editar</span>
@@ -79,10 +80,10 @@ export const columns: ColumnDef<any>[] = [
     filterFn: (row, id, value) => value.includes(row.getValue(id)),
   },
   {
-    accessorKey: "description",
-    header: ({ column }) => <DataTableColumnHeader column={column} title="Descripción" />,
+    accessorKey: "status_name",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Estatus" />,
     cell: ({ row }) => {
-      const val = row.getValue("description") as string
+      const val = row.getValue("status_name") as string
       return <div className="text-center w-full">{val}</div>
     },
     filterFn: (row, id, value) => value.includes(row.getValue(id)),

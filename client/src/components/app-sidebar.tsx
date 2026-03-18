@@ -60,6 +60,18 @@ const data = {
               icon: Tags, // Etiquetas para los estatus
               allowedPermissions: ['LECTURA'],
             },
+            {
+              title: "Permisos",
+              url: "/permissions-cat",
+              icon: Tags, // Etiquetas para los estatus
+              allowedPermissions: ['LECTURA'],
+            },
+            {
+              title: "Roles",
+              url: "/roles-cat",
+              icon: Tags, // Etiquetas para los estatus
+              allowedPermissions: ['LECTURA'],
+            },
           ],
         },
       ],

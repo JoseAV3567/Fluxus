@@ -96,12 +96,31 @@ class RoleSelectSerializer(serializers.ModelSerializer):
 
 # -*- Serializador detallado de roles con sus permisos asociados -*-
 class RoleSerializer(serializers.ModelSerializer):
-    status_name = serializers.CharField(source="status.nombre", read_only=True)
-    permissions = PermissionSerializer(many=True, read_only=True)
+    status_name = serializers.CharField(source="status.name", read_only=True)
+
+    # Campo para LECTURA (devuelve el objeto completo)
+    permissions_detail = PermissionSerializer(
+        source="permissions", many=True, read_only=True
+    )
+
+    # Campo para ESCRITURA (recibe y guarda IDs de permisos)
+    permissions = serializers.PrimaryKeyRelatedField(
+        many=True,
+        queryset=Permission.objects.all(),
+        required=False,  # Para que el partial update funcione sin obligar a mandar permisos
+    )
 
     class Meta:
         model = Role
-        fields = ("id", "name", "status", "status_name", "permissions")
+        # Agregamos ambos campos a la respuesta
+        fields = (
+            "id",
+            "name",
+            "status",
+            "status_name",
+            "permissions",
+            "permissions_detail",
+        )
 
 
 # -*- Serializador de usuario optimizado para vistas de lectura -*-
