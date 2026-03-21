@@ -292,16 +292,18 @@ export default function UserSettingsPage() {
                     )}
                   />
                 </div>
-
-                {/* --- SECCIÓN DE BOTONES --- */}
-                <div className="flex flex-wrap items-center gap-3 pt-6 border-t mt-6">
+                {/* BOTONERA DE ACCIONES */}
+                <div className="flex flex-wrap items-center gap-3 pt-6 border-t mt-8">
                   <Button
                     type="submit"
                     disabled={isSaving}
                     onClick={() => setSubmitType('save')}
-                    className="uppercase px-8 bg-zinc-900 hover:bg-zinc-800 text-white shadow-sm"
+                    className="uppercase px-8 bg-zinc-900 text-white hover:bg-zinc-800"
                   >
-                    {isSaving && submitType === 'save' ? "Guardando..." : <><Save className="w-4 h-4 mr-2" /> {isEditMode ? "Actualizar" : "Guardar"}</>}
+                    {isSaving && submitType === 'save'
+                      ? (isEditMode ? "ACTUALIZANDO..." : "GUARDANDO...")
+                      : <><Save className="w-4 h-4 mr-2" /> {isEditMode ? "ACTUALIZAR" : "GUARDAR"}</>
+                    }
                   </Button>
 
                   <Button
@@ -309,19 +311,18 @@ export default function UserSettingsPage() {
                     variant="outline"
                     disabled={isSaving}
                     onClick={() => setSubmitType('create_another')}
-                    className="uppercase px-6 border-zinc-300 hover:bg-zinc-50"
+                    className="uppercase px-6"
                   >
-                    {isSaving && submitType === 'create_another' ? "Guardando..." : <><PlusCircle className="w-4 h-4 mr-2" /> Guardar y crear otro</>}
+                    <PlusCircle className="w-4 h-4 mr-2" /> {isEditMode ? "ACTUALIZAR Y CREAR OTRO" : "GUARDAR Y OTRO"}
                   </Button>
 
                   <Button
                     variant="ghost"
                     type="button"
-                    disabled={isSaving}
-                    onClick={() => navigate("/users-cat/")}
-                    className="uppercase px-6 ml-auto text-muted-foreground hover:text-destructive"
+                    onClick={() => navigate("/employees/")}
+                    className="uppercase px-6 ml-auto"
                   >
-                    Cancelar
+                    CANCELAR
                   </Button>
                 </div>
               </CardContent>

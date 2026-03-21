@@ -76,6 +76,7 @@ THIRD_APPS = [
 
 LOCAL_APPS = [
     "apps.api.users",
+    "apps.api.roster",
     "apps.base",
     "apps.api.monitoring",
     "apps.api.audittrail",
@@ -313,26 +314,59 @@ UNFOLD = {
                 "items": [
                     {
                         "title": _("Usuarios"),
-                        "icon": "people",
+                        "icon": "group",
                         "link": reverse_lazy("admin:users_user_changelist"),
                     },
                     {
                         "title": _("Roles"),
-                        "icon": "admin_panel_settings",
+                        "icon": "manage_accounts",
                         "link": reverse_lazy("admin:users_role_changelist"),
                     },
                     {
                         "title": _("Permisos"),
-                        "icon": "lock",
+                        "icon": "vpn_key",
                         "link": reverse_lazy("admin:users_permission_changelist"),
                     },
+                ],
+            },
+            # Submódulo: Ubicaciones
+            {
+                "title": _("Direcciones"),
+                "icon": "place",  # Representa ubicación general
+                "collapsible": True,
+                "separator": True,
+                "items": [
                     {
-                        "title": "Log de Auditoría",
-                        "icon": "history_edu",
+                        "title": _("País"),
+                        "icon": "public",
+                        "link": reverse_lazy("admin:base_country_changelist"),
+                    },
+                    {
+                        "title": _("Estado"),
+                        "icon": "map",
+                        "link": reverse_lazy("admin:base_state_changelist"),
+                    },
+                    {
+                        "title": _("Municipio"),
+                        "icon": "location_city",
+                        "link": reverse_lazy("admin:base_city_changelist"),
+                    },
+                ],
+            },
+            # Submódulo: Sistema y Registros
+            {
+                "title": _("Sistema"),
+                "icon": "settings",
+                "collapsible": True,
+                "separator": True,
+                "items": [
+                    {
+                        "title": _("Log de Auditoría"),
+                        "icon": "manage_search",
                         "link": reverse_lazy("admin:auditlog_logentry_changelist"),
                     },
                     {
-                        "title": "Notificasiones",
+                        "title": _("Notificaciones"),
                         "icon": "notifications",
                         "link": reverse_lazy("admin:users_notification_changelist"),
                     },
@@ -343,6 +377,29 @@ UNFOLD = {
                     #         "admin:monitoring_historicaltemperaturehumidity_changelist"
                     #     ),
                     # },
+                ],
+            },
+            {
+                "title": _("Planilla"),
+                "icon": "description",  # Icono de documento/planilla
+                "collapsible": True,
+                "separator": True,
+                "items": [
+                    {
+                        "title": _("Departamentos"),
+                        "icon": "business",  # Edificio/Departamento
+                        "link": reverse_lazy("admin:roster_department_changelist"),
+                    },
+                    {
+                        "title": _("Puestos"),
+                        "icon": "work",  # Maletín para posiciones/puestos
+                        "link": reverse_lazy("admin:roster_position_changelist"),
+                    },
+                    {
+                        "title": _("Empleados"),
+                        "icon": "badge",  # Credencial de empleado
+                        "link": reverse_lazy("admin:roster_employee_changelist"),
+                    },
                 ],
             },
         ],

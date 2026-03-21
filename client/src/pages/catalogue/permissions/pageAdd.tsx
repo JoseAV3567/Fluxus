@@ -141,14 +141,18 @@ export default function PermissionSettingsPage() {
                                     />
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-3 pt-6 border-t mt-6">
+                                {/* BOTONERA DE ACCIONES */}
+                                <div className="flex flex-wrap items-center gap-3 pt-6 border-t mt-8">
                                     <Button
                                         type="submit"
                                         disabled={isSaving}
                                         onClick={() => setSubmitType('save')}
-                                        className="uppercase px-8 bg-zinc-900 text-white"
+                                        className="uppercase px-8 bg-zinc-900 text-white hover:bg-zinc-800"
                                     >
-                                        {isSaving && submitType === 'save' ? "Guardando..." : <><Save className="w-4 h-4 mr-2" /> Guardar</>}
+                                        {isSaving && submitType === 'save'
+                                            ? (isEditMode ? "ACTUALIZANDO..." : "GUARDANDO...")
+                                            : <><Save className="w-4 h-4 mr-2" /> {isEditMode ? "ACTUALIZAR" : "GUARDAR"}</>
+                                        }
                                     </Button>
 
                                     <Button
@@ -158,16 +162,16 @@ export default function PermissionSettingsPage() {
                                         onClick={() => setSubmitType('create_another')}
                                         className="uppercase px-6"
                                     >
-                                        <PlusCircle className="w-4 h-4 mr-2" /> Guardar y Otro
+                                        <PlusCircle className="w-4 h-4 mr-2" /> {isEditMode ? "ACTUALIZAR Y CREAR OTRO" : "GUARDAR Y OTRO"}
                                     </Button>
 
                                     <Button
                                         variant="ghost"
                                         type="button"
-                                        onClick={() => navigate("/permissions-cat/")}
+                                        onClick={() => navigate("/employees/")}
                                         className="uppercase px-6 ml-auto"
                                     >
-                                        Cancelar
+                                        CANCELAR
                                     </Button>
                                 </div>
                             </CardContent>

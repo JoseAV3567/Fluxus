@@ -7,8 +7,7 @@ import {
   FormControl,
   FormMessage,
 } from "@/components/ui/form"
-import { Check, ChevronDown, X } from "lucide-react"
-// Asegúrate de importar tu componente Textarea
+import { Check, ChevronDown, X, Search } from "lucide-react"
 import { Textarea } from "@/components/ui/textarea" 
 
 // --- COMPONENTE BASE INPUT ---
@@ -36,14 +35,14 @@ interface Option {
   label?: string;
 }
 
-// MODIFICACIÓN: Agregamos isTextarea
 interface FormInputProps extends React.ComponentProps<"input"> {
   control: any;
   name: string;
   label: string;
-  options?: Option[]; // Si existe, es un Select
-  multiple?: boolean; // Solo si es Select: permite múltiples valores
-  isTextarea?: boolean; // Nuevo parámetro para renderizar un Textarea
+  options?: Option[]; 
+  multiple?: boolean; 
+  isTextarea?: boolean; 
+  required?: boolean; // <-- AÑADIDO: Propiedad para indicar si es requerido
 }
 
 function FormInput({ 
@@ -55,33 +54,49 @@ function FormInput({
   placeholder, 
   options, 
   multiple, 
-  isTextarea, // Lo extraemos de los props
+  isTextarea,
+  required, // <-- AÑADIDO: Recibimos la propiedad
   ...props 
 }: FormInputProps) {
   const [isOpen, setIsOpen] = React.useState(false);
+  const [searchTerm, setSearchTerm] = React.useState(""); 
 
-  // Cerrar al hacer click fuera
+  // Cerrar al hacer click fuera y limpiar búsqueda
   React.useEffect(() => {
     if (!options) return;
-    const handleClickOutside = () => setIsOpen(false);
+    const handleClickOutside = () => {
+      setIsOpen(false);
+      setSearchTerm("");
+    };
     document.addEventListener('click', handleClickOutside);
     return () => document.removeEventListener('click', handleClickOutside);
   }, [options]);
+
+  // Filtrar opciones basándose en el término de búsqueda
+  const filteredOptions = options?.filter(opt => {
+    const labelToSearch = String(opt.name || opt.label || "").toUpperCase();
+    return labelToSearch.includes(searchTerm.toUpperCase());
+  });
 
   return (
     <FormField
       control={control}
       name={name}
       render={({ field }) => {
-        // Validación para saber si es contraseña
         const isPassword = type === "password";
 
         return (
           <FormItem className={className}>
-            <FormLabel>{label}</FormLabel>
+            {/* --- MODIFICADO: FormLabel ahora muestra el asterisco si required es true --- */}
+            <FormLabel>
+              {label}
+              {required && <span className="text-red-500 ml-1 text-base leading-none">*</span>}
+            </FormLabel>
+            
             <FormControl>
               {options ? (
                 /* --- MODO SELECT (UNITARIO O MULTIPLE) --- */
+                // ... (El resto de tu código de MODO SELECT se mantiene idéntico) ...
                 <div className="relative" onClick={(e) => { e.stopPropagation(); setIsOpen(!isOpen); }}>
                   <div className={cn(
                     "flex min-h-[36px] w-full items-center justify-between rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs cursor-pointer outline-none transition-[color,box-shadow]",
@@ -89,7 +104,6 @@ function FormInput({
                   )}>
                     <div className="flex flex-wrap gap-1 uppercase">
                       {multiple && Array.isArray(field.value) ? (
-                        /* RENDER MULTIPLE: CHIPS */
                         field.value.length > 0 ? (
                           field.value.map((valId: string) => {
                             const option = options.find(o => String(o.id ?? o.value) === String(valId));
@@ -109,7 +123,6 @@ function FormInput({
                           })
                         ) : <span className="text-muted-foreground">{placeholder || "SELECCIONA..."}</span>
                       ) : (
-                        /* RENDER UNITARIO: BUSCA EL NOMBRE BASADO EN EL ID GUARDADO */
                         <span className={field.value ? "text-foreground" : "text-muted-foreground"}>
                           {options.find(o => String(o.id ?? o.value) === String(field.value))?.name?.toUpperCase() || 
                            options.find(o => String(o.id ?? o.value) === String(field.value))?.label?.toUpperCase() || 
@@ -122,45 +135,67 @@ function FormInput({
 
                   {isOpen && (
                     <div className="absolute top-full left-0 z-50 mt-1 max-h-60 w-full overflow-auto rounded-md border bg-white shadow-md p-1 uppercase">
-                      {options.map((opt) => {
-                        const optId = String(opt.id ?? opt.value ?? "");
-                        const optLabel = String(opt.name || opt.label || "").toUpperCase();
-                        
-                        // Lógica de selección: Si es múltiple busca en array, si es unitario compara con el ID
-                        const isSelected = multiple && Array.isArray(field.value) 
-                          ? field.value.includes(optId)
-                          : String(field.value) === optId;
+                      
+                      {/* --- INPUT DE BÚSQUEDA --- */}
+                      <div className="sticky top-0 z-10 bg-white pb-1 mb-1 border-b px-1 pt-1">
+                        <div className="flex items-center rounded-sm px-2 py-1">
+                          <Search className="mr-2 h-4 w-4 opacity-50" />
+                          <input
+                            className="flex h-6 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground uppercase"
+                            placeholder="Buscar..."
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value.toUpperCase())}
+                            onClick={(e) => e.stopPropagation()} 
+                          />
+                        </div>
+                      </div>
 
-                        return (
-                          <div
-                            key={optId}
-                            className={cn(
-                              "relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm hover:bg-accent",
-                              isSelected && "bg-accent/50"
-                            )}
-                            onClick={() => {
-                              if (multiple) {
-                                const currentVal = Array.isArray(field.value) ? field.value : [];
-                                const newVal = isSelected 
-                                  ? currentVal.filter(v => v !== optId) 
-                                  : [...currentVal, optId];
-                                field.onChange(newVal);
-                              } else {
-                                // GUARDAMOS EL ID AL HACER CLIC
-                                field.onChange(optId);
-                                setIsOpen(false);
-                              }
-                            }}
-                          >
-                            {isSelected && (
-                              <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
-                                <Check className="h-4 w-4" />
-                              </span>
-                            )}
-                            {optLabel}
-                          </div>
-                        )
-                      })}
+                      {/* --- RESULTADOS --- */}
+                      {filteredOptions && filteredOptions.length > 0 ? (
+                        filteredOptions.map((opt) => {
+                          const optId = String(opt.id ?? opt.value ?? "");
+                          const optLabel = String(opt.name || opt.label || "").toUpperCase();
+                          
+                          const isSelected = multiple && Array.isArray(field.value) 
+                            ? field.value.includes(optId)
+                            : String(field.value) === optId;
+
+                          return (
+                            <div
+                              key={optId}
+                              className={cn(
+                                "relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm hover:bg-accent",
+                                isSelected && "bg-accent/50"
+                              )}
+                              onClick={() => {
+                                if (multiple) {
+                                  const currentVal = Array.isArray(field.value) ? field.value : [];
+                                  const newVal = isSelected 
+                                    ? currentVal.filter(v => v !== optId) 
+                                    : [...currentVal, optId];
+                                  field.onChange(newVal);
+                                } else {
+                                  field.onChange(optId);
+                                  setIsOpen(false);
+                                  setSearchTerm("");
+                                }
+                              }}
+                            >
+                              {isSelected && (
+                                <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
+                                  <Check className="h-4 w-4" />
+                                </span>
+                              )}
+                              {optLabel}
+                            </div>
+                          )
+                        })
+                      ) : (
+                        <div className="py-2 text-center text-xs text-muted-foreground">
+                          NO SE ENCONTRARON RESULTADOS
+                        </div>
+                      )}
+
                       {multiple && Array.isArray(field.value) && field.value.length > 0 && (
                         <div 
                           className="border-t border-zinc-100 mt-1 py-2 text-center text-xs cursor-pointer hover:bg-accent text-muted-foreground"
@@ -173,7 +208,7 @@ function FormInput({
                   )}
                 </div>
               ) : isTextarea ? (
-                /* --- MODIFICACIÓN: MODO TEXTAREA --- */
+                /* --- MODO TEXTAREA --- */
                 <Textarea
                   placeholder={placeholder?.toUpperCase()}
                   {...field}
@@ -191,13 +226,11 @@ function FormInput({
                   placeholder={placeholder?.toUpperCase()}
                   {...field}
                   {...props}
-                  // Si es password, mantiene original, si no, fuerza mayúsculas
                   value={isPassword ? (field.value || "") : (field.value?.toString().toUpperCase() || "")}
                   onChange={(e) => {
                     const val = isPassword ? e.target.value : e.target.value.toUpperCase();
                     field.onChange(val);
                   }}
-                  // Solo agrega la clase uppercase si NO es password
                   className={cn(!isPassword && "uppercase", className)}
                 />
               )}

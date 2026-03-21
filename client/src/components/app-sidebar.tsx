@@ -33,7 +33,6 @@ const data = {
             {
               title: "Monitor de site",
               url: "/site-monitor",
-              icon: Activity, // Gráfica de pulso para el monitor
             },
           ],
         },
@@ -51,25 +50,31 @@ const data = {
             {
               title: "Usuarios",
               url: "/users-cat",
-              icon: Users, // Múltiples usuarios
               allowedPermissions: ['LECTURA'],
             },
             {
               title: "Estatus",
               url: "/status-cat",
-              icon: Tags, // Etiquetas para los estatus
               allowedPermissions: ['LECTURA'],
             },
             {
               title: "Permisos",
               url: "/permissions-cat",
-              icon: Tags, // Etiquetas para los estatus
               allowedPermissions: ['LECTURA'],
             },
             {
               title: "Roles",
               url: "/roles-cat",
-              icon: Tags, // Etiquetas para los estatus
+              allowedPermissions: ['LECTURA'],
+            },
+            {
+              title: "Puestos",
+              url: "/position-cat",
+              allowedPermissions: ['LECTURA'],
+            },
+            {
+              title: "Empleados",
+              url: "/employee-cat",
               allowedPermissions: ['LECTURA'],
             },
           ],

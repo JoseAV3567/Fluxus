@@ -6,11 +6,13 @@ from rest_framework.decorators import action
 from apps.base.viewsets import GenericViewSet
 from apps.base.models import Status
 from apps.base.serializers import *
+from apps.base.filters import *
 
 
 @extend_schema(tags=["Status"])
 class StatusController(GenericViewSet):
     model = Status
+    filterset_class = StatusFilter
     search_fields = ["id", "name", "description"]
     serializers = {"default": StatusSerializer, "select": StatusSelectSerializer}
 

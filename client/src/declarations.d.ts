@@ -11,3 +11,5 @@ declare module '@/services/base.services';
 declare module '@/services/permissions.services';
 declare module '@/services/roles.services';
 declare module '@/services/notification.services';
+declare module '@/services/position.services';
+declare module '@/services/roster.services';

@@ -16,24 +16,22 @@ import { showSuccessAlert, showErrorAlert } from "@/components/ui/alerts"
 
 // -*- ENDPOINTS Y SERVICIOS -*-
 import {
-    usePostPermissionMutation,
-    usePutPermissionMutation,
-    useGetPermissionByIdQuery,
-} from '@/services/permissions.services'
+    usePostPositionMutation,
+    usePutPositionMutation,
+    useGetPositionByIdQuery,
+} from '@/services/position.services'
 
-import {
-    useGetStatusSelectQuery
-} from '@/services/base.services'
 
-// -*- ESQUEMA DE VALIDACIÓN (Solo Name y Status) -*-
+// -*- ESQUEMA DE VALIDACIÓN -*-
 const formSchema = z.object({
-    name: z.string().min(1, "EL NOMBRE DEL PERMISO ES OBLIGATORIO"),
-    status: z.string().min(1, "EL ESTATUS ES REQUERIDO"),
+    name: z.string().min(1, "El nombre del puesto es obligatorio."),
+    code: z.string().optional(),
+    description: z.string().optional(),
 })
 
-type PermissionFormValues = z.infer<typeof formSchema>
+type PositionFormValues = z.infer<typeof formSchema>
 
-export default function PermissionSettingsPage() {
+export default function PositionSettingsPage() {
     const navigate = useNavigate()
     const { id } = useParams()
     const isEditMode = Boolean(id)
@@ -41,70 +39,71 @@ export default function PermissionSettingsPage() {
     const [submitType, setSubmitType] = useState<'save' | 'create_another'>('save')
 
     // -*- CONFIGURACIÓN DEL FORMULARIO -*-
-    const form = useForm<PermissionFormValues>({
+    const form = useForm<PositionFormValues>({
         resolver: zodResolver(formSchema),
         defaultValues: {
             name: "",
-            status: "",
+            code: "",
+            description: "",
         },
     })
 
     // -*- HOOKS DE API -*-
-    const { data: permissionDataResponse, isLoading: isFetching } = useGetPermissionByIdQuery(id)
-    const [postPermission, { isLoading: isCreating }] = usePostPermissionMutation()
-    const [putPermission, { isLoading: isUpdating }] = usePutPermissionMutation()
-    const { data: statusOptions = [] } = useGetStatusSelectQuery({})
-    console.log(permissionDataResponse)
+    const { data: positionDataResponse, isLoading: isFetching } = useGetPositionByIdQuery(id)
+    const [postPosition, { isLoading: isCreating }] = usePostPositionMutation()
+    const [putPosition, { isLoading: isUpdating }] = usePutPositionMutation()
+    console.log(positionDataResponse)
 
     const isSaving = isCreating || isUpdating
 
     // -*- CARGA DE DATOS PARA EDICIÓN -*-
     useEffect(() => {
-        if (isEditMode && permissionDataResponse) {
+        if (isEditMode && positionDataResponse) {
             form.reset({
-                name: permissionDataResponse?.data?.name || "",
-                status: permissionDataResponse?.data.status?.toString() || "",
+                name: positionDataResponse?.name || "",
+                code: positionDataResponse?.code || "",
+                description: positionDataResponse?.description || "",
             });
         }
-    }, [isEditMode, permissionDataResponse, form])
+    }, [isEditMode, positionDataResponse, form])
 
     // -*- MANEJO DEL ENVÍO -*-
-    async function onSubmit(data: PermissionFormValues) {
+    async function onSubmit(data: PositionFormValues) {
         try {
             if (isEditMode) {
-                await putPermission({ id, data }).unwrap()
+                await putPosition({ id, data }).unwrap()
             } else {
-                await postPermission(data).unwrap()
+                await postPosition(data).unwrap()
             }
 
             await showSuccessAlert(
                 '¡Proceso completado!',
                 isEditMode
-                    ? 'El permiso se ha actualizado correctamente.'
-                    : 'El nuevo permiso ha sido registrado.'
+                    ? 'El puesto se ha actualizado correctamente.'
+                    : 'El nuevo puesto ha sido registrado exitosamente.'
             )
 
             if (submitType === 'save') {
-                navigate("/permissions-cat/")
+                navigate("/position-cat/")
             } else {
                 if (isEditMode) {
-                    navigate("/permissions-cat/add")
+                    navigate("/position-cat/add")
                 } else {
                     form.reset()
                 }
             }
 
         } catch (error: any) {
-            const errorMessage = error?.data?.message || 'Error al procesar la solicitud.'
+            const errorMessage = error?.data?.message || 'Ocurrió un error al procesar la solicitud.'
             showErrorAlert('Error', errorMessage)
         }
     }
 
     if (isEditMode && isFetching) {
         return (
-            <BaseLayout title="Cargando..." description="Obteniendo información del permiso">
+            <BaseLayout title="Cargando..." description="Obteniendo información del puesto...">
                 <div className="flex justify-center items-center h-64 text-muted-foreground">
-                    Cargando...
+                    Cargando información...
                 </div>
             </BaseLayout>
         )
@@ -112,16 +111,16 @@ export default function PermissionSettingsPage() {
 
     return (
         <BaseLayout
-            title={isEditMode ? "Editar Permiso" : "Crear Permiso"}
-            description="Gestiona los nombres y estados de los permisos del sistema."
+            title={isEditMode ? "Editar Puesto" : "Crear Puesto"}
+            description="Gestiona la información y los detalles de los puestos del sistema."
         >
             <div className="px-4 lg:px-6">
                 <Form {...form}>
                     <form onSubmit={form.handleSubmit(onSubmit)}>
                         <Card>
                             <CardHeader>
-                                <CardTitle>{isEditMode ? "Modificar Permiso" : "Nuevo Permiso"}</CardTitle>
-                                <CardDescription>Define el nombre y estado del permiso.</CardDescription>
+                                <CardTitle>{isEditMode ? "Modificar Puesto" : "Nuevo Puesto"}</CardTitle>
+                                <CardDescription>Define la información detallada del puesto.</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-6">
                                 <Separator />
@@ -129,26 +128,40 @@ export default function PermissionSettingsPage() {
                                     <FormInput
                                         control={form.control}
                                         name="name"
-                                        label="Nombre del Permiso"
-                                        placeholder="Ej. LECTURA"
+                                        label="Nombre del puesto"
+                                        placeholder="Ej. Desarrollador Frontend"
+                                        required
                                     />
                                     <FormInput
                                         control={form.control}
-                                        name="status"
-                                        label="Estatus"
-                                        placeholder="Seleccione un estado..."
-                                        options={statusOptions}
+                                        name="code"
+                                        label="Código del puesto"
+                                        placeholder="Ej. DP-0100"
+                                        required
+
+                                    />
+                                    <FormInput
+                                        control={form.control}
+                                        name="description"
+                                        label="Descripción"
+                                        placeholder="Breve descripción de las responsabilidades del puesto"
+                                        isTextarea
+                                        required
                                     />
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-3 pt-6 border-t mt-6">
+                                {/* BOTONERA DE ACCIONES */}
+                                <div className="flex flex-wrap items-center gap-3 pt-6 border-t mt-8">
                                     <Button
                                         type="submit"
                                         disabled={isSaving}
                                         onClick={() => setSubmitType('save')}
-                                        className="uppercase px-8 bg-zinc-900 text-white"
+                                        className="uppercase px-8 bg-zinc-900 text-white hover:bg-zinc-800"
                                     >
-                                        {isSaving && submitType === 'save' ? "Guardando..." : <><Save className="w-4 h-4 mr-2" /> Guardar</>}
+                                        {isSaving && submitType === 'save'
+                                            ? (isEditMode ? "ACTUALIZANDO..." : "GUARDANDO...")
+                                            : <><Save className="w-4 h-4 mr-2" /> {isEditMode ? "ACTUALIZAR" : "GUARDAR"}</>
+                                        }
                                     </Button>
 
                                     <Button
@@ -158,16 +171,16 @@ export default function PermissionSettingsPage() {
                                         onClick={() => setSubmitType('create_another')}
                                         className="uppercase px-6"
                                     >
-                                        <PlusCircle className="w-4 h-4 mr-2" /> Guardar y Otro
+                                        <PlusCircle className="w-4 h-4 mr-2" /> {isEditMode ? "ACTUALIZAR Y CREAR OTRO" : "GUARDAR Y OTRO"}
                                     </Button>
 
                                     <Button
                                         variant="ghost"
                                         type="button"
-                                        onClick={() => navigate("/permissions-cat/")}
+                                        onClick={() => navigate("/employees/")}
                                         className="uppercase px-6 ml-auto"
                                     >
-                                        Cancelar
+                                        CANCELAR
                                     </Button>
                                 </div>
                             </CardContent>

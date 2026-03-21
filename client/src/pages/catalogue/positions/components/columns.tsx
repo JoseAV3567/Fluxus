@@ -55,7 +55,7 @@ export function DataTableRowActions<TData>({ row }: { row: Row<TData> }) {
     <Button
       variant="ghost"
       className="mx-auto flex h-8 w-8 p-0 hover:bg-muted cursor-pointer"
-      onClick={() => navigate(`/permissions-cat/edit/${data?.id}`)}
+      onClick={() => navigate(`/position-cat/edit/${data?.id}`)}
     >
       <Pencil className="h-4 w-4" />
       <span className="sr-only">Editar</span>
@@ -80,10 +80,19 @@ export const columns: ColumnDef<any>[] = [
     filterFn: (row, id, value) => value.includes(row.getValue(id)),
   },
   {
-    accessorKey: "status_name",
-    header: ({ column }) => <DataTableColumnHeader column={column} title="Estatus" />,
+    accessorKey: "description",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Descripción" />,
     cell: ({ row }) => {
-      const val = row.getValue("status_name") as string
+      const val = row.getValue("description") as string
+      return <div className="text-center w-full">{val}</div>
+    },
+    filterFn: (row, id, value) => value.includes(row.getValue(id)),
+  },
+    {
+    accessorKey: "code",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Código" />,
+    cell: ({ row }) => {
+      const val = row.getValue("code") as string
       return <div className="text-center w-full">{val}</div>
     },
     filterFn: (row, id, value) => value.includes(row.getValue(id)),

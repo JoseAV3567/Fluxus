@@ -16,6 +16,10 @@ const PermissionPage = lazy(() => import('@/pages/catalogue/permissions/page'))
 const PermissionPageAdd = lazy(() => import('@/pages/catalogue/permissions/pageAdd'))
 const RolesPage = lazy(() => import('@/pages/catalogue/roles/page'))
 const RolesPageAdd = lazy(() => import('@/pages/catalogue/roles/pageAdd'))
+const PositionPage = lazy(() => import('@/pages/catalogue/positions/page'))
+const PositionPageAdd = lazy(() => import('@/pages/catalogue/positions/pageAdd'))
+const RosterPage = lazy(() => import('@/pages/catalogue/employee/page'))
+const RosterPageAdd = lazy(() => import('@/pages/catalogue/employee/pageAdd'))
 
 
 
@@ -197,6 +201,67 @@ export const routes: RouteConfig[] = [
           }
         ]
       },
+      {
+        path: "position-cat",
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "",
+            element: <PositionPage />
+          },
+          {
+            path: "add",
+            element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
+            children: [
+              {
+                path: "",
+                element: <PositionPageAdd />
+              }
+            ]
+          },
+          {
+            path: "edit/:id",
+            element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+            children: [
+              {
+                path: "",
+                element: <PositionPageAdd />
+              }
+            ]
+          }
+        ]
+      },
+      {
+        path: "employee-cat",
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "",
+            element: <RosterPage />
+          },
+          {
+            path: "add",
+            element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
+            children: [
+              {
+                path: "",
+                element: <RosterPageAdd />
+              }
+            ]
+          },
+          {
+            path: "edit/:id",
+            element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+            children: [
+              {
+                path: "",
+                element: <RosterPageAdd />
+              }
+            ]
+          }
+        ]
+      },
+
 
     ]
   }

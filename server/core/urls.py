@@ -28,6 +28,8 @@ urlpatterns = [
     path(r"v1/", include("apps.api.auth.routes")),
     path(r"v1/", include("apps.base.routes")),
     path(r"v1/", include("apps.api.monitoring.routes")),
+    path(r"v1/", include("apps.api.roster.routes")),
+
     # Asegúrate de que la ruta coincida exactamente con lo que busca React
     # --- DOCUMENTACIÓN SWAGGER ---
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
