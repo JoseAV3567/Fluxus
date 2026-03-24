@@ -1,20 +1,15 @@
 from django.db import transaction
 from apps.api.roster.models import Employee, MedicalRecord, EmergencyContact, EmployeeAddress
-from apps.base.models import Country, State, City
 
 class EmployeeService:
     
     @staticmethod
     @transaction.atomic
     def save_full_employee(data, instance=None):
-        # 1. Extraemos los datos anidados
-        medical_data = data.pop('medical_record', {})
+        medical_data = data.pop('medical_records', []) 
         contacts_data = data.pop('emergency_contacts', [])
         addresses_data = data.pop('addresses', [])
 
-        # 2. Arreglamos las llaves foráneas del empleado (department, position, status)
-        # DRF espera id_departamento_id o similares si usamos **data directo, 
-        # pero es más seguro asignarlos manualmente si vienen como strings o ints.
         employee_kwargs = {
             'first_name': data.get('first_name'),
             'father_last_name': data.get('father_last_name'),
@@ -34,7 +29,6 @@ class EmployeeService:
             'status_id': data.get('status'),
         }
 
-        # 3. Creamos o actualizamos al Empleado base
         if instance:
             for attr, value in employee_kwargs.items():
                 if value is not None:
@@ -44,35 +38,42 @@ class EmployeeService:
         else:
             employee = Employee.objects.create(**employee_kwargs)
 
-        # 4. Guardar Datos Médicos (update_or_create es genial para esto)
-        if medical_data and any(medical_data.values()):
-            MedicalRecord.objects.update_or_create(
-                employee=employee,
-                defaults={
-                    'blood_type': medical_data.get('blood_type', ''),
-                    'chronic_diseases': medical_data.get('chronic_diseases', ''),
-                    'allergies': medical_data.get('allergies', ''),
-                    'notes': medical_data.get('notes', ''),
-                }
-            )
+        # 4. Guardar Datos Médicos (Con herencia de tipo de sangre)
+        if instance and medical_data is not None:
+            employee.medical_records.all().delete()
+            
+        # Obtenemos el tipo de sangre de la primera ficha (si existe)
+        master_blood_type = ""
+        if medical_data and len(medical_data) > 0:
+            master_blood_type = medical_data[0].get('blood_type', '')
 
-        # 5. Guardar Contactos (Si es update, borramos los viejos y creamos los nuevos)
-        if instance and contacts_data:
+        for medical in medical_data:
+            if any(medical.values()):
+                MedicalRecord.objects.create(
+                    employee=employee,
+                    blood_type=master_blood_type,  # <--- Asignamos el maestro a todas
+                    chronic_diseases=medical.get('chronic_diseases', ''),
+                    allergies=medical.get('allergies', ''),
+                    notes=medical.get('notes', '')
+                )
+
+        # 5. Guardar Contactos
+        if instance and contacts_data is not None:
             employee.emergency_contacts.all().delete()
         
         for contact in contacts_data:
             if contact.get('name'):
                 EmergencyContact.objects.create(employee=employee, **contact)
 
-        # 6. Guardar Direcciones (Convirtiendo el texto del frontend a IDs)
-        if instance and addresses_data:
+        # 6. Guardar Direcciones
+        if instance and addresses_data is not None:
             employee.addresses.all().delete()
             
         for addr in addresses_data:
             if addr.get('street'):
-                country_obj, _ = Country.objects.get_or_create(name=addr.get('country', 'MÉXICO').upper())
-                state_obj, _ = State.objects.get_or_create(name=addr.get('state', '').upper())
-                city_obj, _ = City.objects.get_or_create(name=addr.get('city', '').upper())
+                c_id = addr.get('country') or None
+                s_id = addr.get('state') or None
+                city_id = addr.get('city') or None
 
                 EmployeeAddress.objects.create(
                     employee=employee,
@@ -81,9 +82,9 @@ class EmployeeService:
                     exterior_number=addr.get('exterior_number', ''),
                     interior_number=addr.get('interior_number', ''),
                     zip_code=addr.get('zip_code', ''),
-                    country=country_obj,
-                    state=state_obj,
-                    city=city_obj
+                    country_id=c_id,
+                    state_id=s_id,
+                    city_id=city_id
                 )
 
         return employee

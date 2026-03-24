@@ -168,7 +168,7 @@ export default function PermissionSettingsPage() {
                                     <Button
                                         variant="ghost"
                                         type="button"
-                                        onClick={() => navigate("/employees/")}
+                                        onClick={() => navigate("/permissions-cat/")}
                                         className="uppercase px-6 ml-auto"
                                     >
                                         CANCELAR

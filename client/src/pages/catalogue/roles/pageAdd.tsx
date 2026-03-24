@@ -191,7 +191,7 @@ export default function RoleSettingsPage() {
                                     <Button
                                         variant="ghost"
                                         type="button"
-                                        onClick={() => navigate("/employees/")}
+                                        onClick={() => navigate("/roles-cat/")}
                                         className="uppercase px-6 ml-auto"
                                     >
                                         CANCELAR

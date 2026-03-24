@@ -177,7 +177,7 @@ export default function PositionSettingsPage() {
                                     <Button
                                         variant="ghost"
                                         type="button"
-                                        onClick={() => navigate("/employees/")}
+                                        onClick={() => navigate("/position-cat/")}
                                         className="uppercase px-6 ml-auto"
                                     >
                                         CANCELAR

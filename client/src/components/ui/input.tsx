@@ -8,7 +8,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Check, ChevronDown, X, Search } from "lucide-react"
-import { Textarea } from "@/components/ui/textarea" 
+import { Textarea } from "@/components/ui/textarea"
 
 // --- COMPONENTE BASE INPUT ---
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
@@ -39,27 +39,28 @@ interface FormInputProps extends React.ComponentProps<"input"> {
   control: any;
   name: string;
   label: string;
-  options?: Option[]; 
-  multiple?: boolean; 
-  isTextarea?: boolean; 
-  required?: boolean; // <-- AÑADIDO: Propiedad para indicar si es requerido
+  options?: Option[];
+  multiple?: boolean;
+  isTextarea?: boolean;
+  required?: boolean;
 }
 
-function FormInput({ 
-  control, 
-  name, 
-  label, 
-  className, 
-  type, 
-  placeholder, 
-  options, 
-  multiple, 
+function FormInput({
+  control,
+  name,
+  label,
+  className,
+  type,
+  placeholder,
+  options,
+  multiple,
   isTextarea,
-  required, // <-- AÑADIDO: Recibimos la propiedad
-  ...props 
+  required,
+  disabled, // <-- Extraemos la propiedad disabled
+  ...props
 }: FormInputProps) {
   const [isOpen, setIsOpen] = React.useState(false);
-  const [searchTerm, setSearchTerm] = React.useState(""); 
+  const [searchTerm, setSearchTerm] = React.useState("");
 
   // Cerrar al hacer click fuera y limpiar búsqueda
   React.useEffect(() => {
@@ -87,20 +88,25 @@ function FormInput({
 
         return (
           <FormItem className={className}>
-            {/* --- MODIFICADO: FormLabel ahora muestra el asterisco si required es true --- */}
             <FormLabel>
               {label}
               {required && <span className="text-red-500 ml-1 text-base leading-none">*</span>}
             </FormLabel>
-            
+
             <FormControl>
               {options ? (
                 /* --- MODO SELECT (UNITARIO O MULTIPLE) --- */
-                // ... (El resto de tu código de MODO SELECT se mantiene idéntico) ...
-                <div className="relative" onClick={(e) => { e.stopPropagation(); setIsOpen(!isOpen); }}>
+                <div
+                  className="relative"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!disabled) setIsOpen(!isOpen); // Solo abre si no está deshabilitado
+                  }}
+                >
                   <div className={cn(
-                    "flex min-h-[36px] w-full items-center justify-between rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs cursor-pointer outline-none transition-[color,box-shadow]",
-                    isOpen && "border-ring ring-ring/50 ring-[3px]"
+                    "flex min-h-[36px] w-full items-center justify-between rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs outline-none transition-[color,box-shadow]",
+                    isOpen && "border-ring ring-ring/50 ring-[3px]",
+                    disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer" // Estilos de deshabilitado
                   )}>
                     <div className="flex flex-wrap gap-1 uppercase">
                       {multiple && Array.isArray(field.value) ? (
@@ -111,12 +117,14 @@ function FormInput({
                             return (
                               <span key={valId} className="inline-flex items-center gap-1 rounded bg-secondary px-2 py-0.5 text-xs font-medium text-secondary-foreground">
                                 {display}
-                                <X 
-                                  className="h-3 w-3 cursor-pointer hover:text-destructive" 
+                                <X
+                                  className={cn("h-3 w-3", disabled ? "cursor-not-allowed" : "cursor-pointer hover:text-destructive")}
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    field.onChange(field.value.filter((v: string) => v !== valId));
-                                  }} 
+                                    if (!disabled) { // Solo borra el tag si no está deshabilitado
+                                      field.onChange(field.value.filter((v: string) => v !== valId));
+                                    }
+                                  }}
                                 />
                               </span>
                             )
@@ -124,9 +132,9 @@ function FormInput({
                         ) : <span className="text-muted-foreground">{placeholder || "SELECCIONA..."}</span>
                       ) : (
                         <span className={field.value ? "text-foreground" : "text-muted-foreground"}>
-                          {options.find(o => String(o.id ?? o.value) === String(field.value))?.name?.toUpperCase() || 
-                           options.find(o => String(o.id ?? o.value) === String(field.value))?.label?.toUpperCase() || 
-                           placeholder || "SELECCIONA..."}
+                          {options.find(o => String(o.id ?? o.value) === String(field.value))?.name?.toUpperCase() ||
+                            options.find(o => String(o.id ?? o.value) === String(field.value))?.label?.toUpperCase() ||
+                            placeholder || "SELECCIONA..."}
                         </span>
                       )}
                     </div>
@@ -135,7 +143,7 @@ function FormInput({
 
                   {isOpen && (
                     <div className="absolute top-full left-0 z-50 mt-1 max-h-60 w-full overflow-auto rounded-md border bg-white shadow-md p-1 uppercase">
-                      
+
                       {/* --- INPUT DE BÚSQUEDA --- */}
                       <div className="sticky top-0 z-10 bg-white pb-1 mb-1 border-b px-1 pt-1">
                         <div className="flex items-center rounded-sm px-2 py-1">
@@ -145,7 +153,7 @@ function FormInput({
                             placeholder="Buscar..."
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value.toUpperCase())}
-                            onClick={(e) => e.stopPropagation()} 
+                            onClick={(e) => e.stopPropagation()}
                           />
                         </div>
                       </div>
@@ -155,8 +163,8 @@ function FormInput({
                         filteredOptions.map((opt) => {
                           const optId = String(opt.id ?? opt.value ?? "");
                           const optLabel = String(opt.name || opt.label || "").toUpperCase();
-                          
-                          const isSelected = multiple && Array.isArray(field.value) 
+
+                          const isSelected = multiple && Array.isArray(field.value)
                             ? field.value.includes(optId)
                             : String(field.value) === optId;
 
@@ -170,8 +178,8 @@ function FormInput({
                               onClick={() => {
                                 if (multiple) {
                                   const currentVal = Array.isArray(field.value) ? field.value : [];
-                                  const newVal = isSelected 
-                                    ? currentVal.filter(v => v !== optId) 
+                                  const newVal = isSelected
+                                    ? currentVal.filter(v => v !== optId)
                                     : [...currentVal, optId];
                                   field.onChange(newVal);
                                 } else {
@@ -197,7 +205,7 @@ function FormInput({
                       )}
 
                       {multiple && Array.isArray(field.value) && field.value.length > 0 && (
-                        <div 
+                        <div
                           className="border-t border-zinc-100 mt-1 py-2 text-center text-xs cursor-pointer hover:bg-accent text-muted-foreground"
                           onClick={(e) => { e.stopPropagation(); field.onChange([]); }}
                         >
@@ -211,6 +219,7 @@ function FormInput({
                 /* --- MODO TEXTAREA --- */
                 <Textarea
                   placeholder={placeholder?.toUpperCase()}
+                  disabled={disabled} // <-- Pasamos disabled al textarea
                   {...field}
                   {...(props as any)}
                   value={field.value?.toString().toUpperCase() || ""}
@@ -224,6 +233,7 @@ function FormInput({
                 <Input
                   type={type}
                   placeholder={placeholder?.toUpperCase()}
+                  disabled={disabled} // <-- Pasamos disabled al input base
                   {...field}
                   {...props}
                   value={isPassword ? (field.value || "") : (field.value?.toString().toUpperCase() || "")}
