@@ -68,8 +68,8 @@ const formSchema = z.object({
     emergency_contacts: z.array(z.object({
         name: z.string().min(1, "NOMBRE REQUERIDO").max(100, "MÁXIMO 100 CARACTERES"),
         relationship: z.string().min(1, "PARENTESCO REQUERIDO"),
-        phone: z.string().min(10, "TELÉFONO REQUERIDO").max(50, "MÁXIMO 50 CARACTERES"),
-        second_phone: z.string().max(50, "MÁXIMO 50 CARACTERES").nullish(),
+        phone: z.string().min(10, "TELÉFONO REQUERIDO").max(10, "MÁXIMO 10 CARACTERES"),
+        second_phone: z.string().max(10, "MÁXIMO 10 CARACTERES").nullish(),
         email: z.string().max(100, "MÁXIMO 100 CARACTERES").nullish(),
         address: z.string().max(100, "MÁXIMO 100 CARACTERES").nullish(),
     })).nonempty("DEBE AGREGAR AL MENOS UN CONTACTO DE EMERGENCIA"),
