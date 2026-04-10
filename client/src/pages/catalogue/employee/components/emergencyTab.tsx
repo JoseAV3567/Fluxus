@@ -29,12 +29,65 @@ export function EmergencyTab({ control, fields, append, remove, emptyContact }: 
                         )}
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                        <FormInput control={control} name={`emergency_contacts.${index}.name`} label="Nombre Completo" placeholder="EJ. MARÍA PÉREZ" className="uppercase" required />
-                        <FormInput control={control} name={`emergency_contacts.${index}.relationship`} label="Parentesco" options={RELATIONSHIP_OPTIONS} required />
-                        <FormInput control={control} name={`emergency_contacts.${index}.phone`} label="Teléfono" placeholder="EJ. 55 1234 5678" required />
-                        <FormInput control={control} name={`emergency_contacts.${index}.second_phone`} label="Segundo Teléfono" placeholder="EJ. 55 8765 4321" />
-                        <FormInput control={control} name={`emergency_contacts.${index}.email`} label="Correo Electrónico" placeholder="EJ. CONTACTO@CORREO.COM" type="email" />
-                        <FormInput control={control} name={`emergency_contacts.${index}.address`} label="Dirección" placeholder="EJ. AV. INSURGENTES SUR 123" className="uppercase" />
+                        <FormInput 
+                            control={control} 
+                            name={`emergency_contacts.${index}.name`} 
+                            label="Nombre Completo" 
+                            placeholder="EJ. MARÍA PÉREZ" 
+                            className="uppercase" 
+                            required 
+                        />
+                        
+                        <FormInput 
+                            control={control} 
+                            name={`emergency_contacts.${index}.relationship`} 
+                            label="Parentesco" 
+                            options={RELATIONSHIP_OPTIONS} 
+                            required 
+                        />
+                        
+                        {/* --- CAMPO DE TELÉFONO MODIFICADO --- */}
+                        <FormInput 
+                            control={control} 
+                            name={`emergency_contacts.${index}.phone`} 
+                            label="Teléfono" 
+                            placeholder="EJ. 55 1234 5678" 
+                            type="tel" 
+                            maxLength={10}
+                            onInput={(e: React.ChangeEvent<HTMLInputElement>) => {
+                                e.target.value = e.target.value.replace(/[^0-9]/g, '');
+                            }}
+                            required 
+                        />
+                        
+                        {/* --- CAMPO DE SEGUNDO TELÉFONO MODIFICADO --- */}
+                        <FormInput 
+                            control={control} 
+                            name={`emergency_contacts.${index}.second_phone`} 
+                            label="Segundo Teléfono" 
+                            placeholder="EJ. 55 8765 4321" 
+                            type="tel" 
+                            maxLength={10}
+                            onInput={(e: React.ChangeEvent<HTMLInputElement>) => {
+                                e.target.value = e.target.value.replace(/[^0-9]/g, '');
+                            }}
+                        />
+                        
+                        <FormInput 
+                            control={control} 
+                            name={`emergency_contacts.${index}.email`} 
+                            label="Correo Electrónico" 
+                            placeholder="EJ. CONTACTO@CORREO.COM" 
+                            type="email" 
+                        />
+                        
+                        <FormInput 
+                            control={control} 
+                            name={`emergency_contacts.${index}.address`} 
+                            label="Dirección" 
+                            placeholder="EJ. AV. INSURGENTES SUR 123" 
+                            className="uppercase" 
+                        />
                     </div>
                 </div>
             ))}

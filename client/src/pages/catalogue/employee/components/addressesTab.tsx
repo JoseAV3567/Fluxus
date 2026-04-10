@@ -3,10 +3,10 @@ import { Button } from "@/components/ui/button"
 import { Trash2, Plus } from "lucide-react"
 import { useEffect, useRef } from "react"
 import { useWatch } from "react-hook-form"
-import { 
-    useGetCountrySelectQuery, 
-    useGetStateSelectQuery, 
-    useGetCitySelectQuery 
+import {
+    useGetCountrySelectQuery,
+    useGetStateSelectQuery,
+    useGetCitySelectQuery
 } from '@/services/base.services'
 
 const AddressCard = ({ control, index, removeAddress, canRemove, setValue }: any) => {
@@ -61,13 +61,38 @@ const AddressCard = ({ control, index, removeAddress, canRemove, setValue }: any
                 <div className="md:col-span-2">
                     <FormInput control={control} name={`addresses.${index}.street`} label="Calle" placeholder="EJ. AV. PASEO DE LA REFORMA" className="uppercase" required />
                 </div>
-                <FormInput control={control} name={`addresses.${index}.exterior_number`} label="No. Exterior" placeholder="EJ. 222" className="uppercase" required />
+
+                {/* --- NÚMERO EXTERIOR MODIFICADO --- */}
+                <FormInput
+                    control={control}
+                    name={`addresses.${index}.exterior_number`}
+                    label="No. Exterior"
+                    placeholder="EJ. 222"
+                    className="uppercase"
+                    onInput={(e: React.ChangeEvent<HTMLInputElement>) => {
+                        e.target.value = e.target.value.replace(/[^0-9]/g, '');
+                    }}
+                    required
+                />
+
                 <FormInput control={control} name={`addresses.${index}.interior_number`} label="No. Interior" placeholder="EJ. DEPTO 4B" className="uppercase" />
 
                 <div className="md:col-span-2">
                     <FormInput control={control} name={`addresses.${index}.neighborhood`} label="Colonia" placeholder="EJ. JUÁREZ" className="uppercase" required />
                 </div>
-                <FormInput control={control} name={`addresses.${index}.zip_code`} label="Código Postal" placeholder="EJ. 06600" required />
+
+                {/* --- CÓDIGO POSTAL MODIFICADO --- */}
+                <FormInput
+                    control={control}
+                    name={`addresses.${index}.zip_code`}
+                    label="Código Postal"
+                    placeholder="EJ. 06600"
+                    maxLength={5}
+                    onInput={(e: React.ChangeEvent<HTMLInputElement>) => {
+                        e.target.value = e.target.value.replace(/[^0-9]/g, '');
+                    }}
+                    required
+                />
 
                 <FormInput control={control} name={`addresses.${index}.country`} label="País" options={countryOptions} required />
                 <div className="md:col-span-2">
