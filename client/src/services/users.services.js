@@ -55,10 +55,8 @@ export const UsersApiSlice = apiSliceWithRefresh.injectEndpoints({
       }),
     }),
 
-    // 💡 TUS DOS NUEVAS MUTACIONES PARA EL DESBLOQUEO CON 6 DÍGITOS
     requestUnlockCode: builder.mutation({
       query: (body) => ({
-        // body recibe { email: "correo@ejemplo.com" }
         url: `/users/request-unlock-code/`,
         method: "POST",
         body,
@@ -67,14 +65,33 @@ export const UsersApiSlice = apiSliceWithRefresh.injectEndpoints({
 
     verifyUnlockCode: builder.mutation({
       query: (body) => ({
-        // body recibe { email: "correo@ejemplo.com", codigo: "123456" }
         url: `/users/verify-unlock-code/`,
         method: "POST",
         body,
       }),
     }),
-
-    // getExcelReportByDate: builder.query({ ... })
+    createFromEmployee: builder.mutation({
+      query: (payload) => ({
+        url: "/users/create-from-employee/",
+        method: "POST",
+        body: payload,
+      }),
+    }),
+    verifyEmployeeUser: builder.query({
+      query: (params) => ({
+        url: `/users/verify-employee-user/`,
+        method: "GET",
+        params,
+      }),
+    }),
+    // En UsersApiSlice
+    changePassword: builder.mutation({
+      query: ({ id, data }) => ({
+        url: `/users/${id}/change-password-login/`,
+        method: "PUT",
+        body: data,
+      }),
+    }),
   }),
 });
 
@@ -82,15 +99,18 @@ export const monitoringApi = UsersApiSlice.endpoints;
 
 // 2. Exportamos los hooks generados por RTK Query
 export const {
+  // users
   useGetUsersQuery,
   useGetPermissionsSelectQuery,
   useGetRolesSelectQuery,
   usePostUserMutation,
   useGetUserByIdQuery,
   usePutUserMutation,
-
   useResetDefaultPasswordMutation,
   useRestorePasswordHistoryMutation,
+  useCreateFromEmployeeMutation,
+  useLazyVerifyEmployeeUserQuery,
+  useChangePasswordMutation,
 
   // 💡 Y EXPORTAMOS TUS NUEVOS HOOKS AQUÍ ABAJO
   useRequestUnlockCodeMutation,

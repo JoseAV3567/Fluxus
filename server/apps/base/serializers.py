@@ -1,14 +1,11 @@
-from datetime import date, datetime
-
-from django.core.exceptions import ValidationError
-from rest_framework.response import Response
-from rest_framework.serializers import ModelSerializer, RelatedField
-
+from rest_framework.serializers import ModelSerializer
 from apps.base.models import *
+from rest_framework import serializers
+from .models import Status
+from .mixins import AuditableSerializerMixin  # Importa tu mixin
 
 
-# -*-  Status  -*-
-class StatusSerializer(ModelSerializer):
+class StatusSerializer(AuditableSerializerMixin, serializers.ModelSerializer):
     class Meta:
         model = Status
         fields = "__all__"
@@ -25,8 +22,9 @@ class StatusSelectSerializer(ModelSerializer):
         model = Status
         fields = ("id", "name")
 
+
 # -*-  State  -*-
-class StateSerializer(ModelSerializer):
+class StateSerializer(AuditableSerializerMixin, serializers.ModelSerializer):
     class Meta:
         model = State
         fields = "__all__"
@@ -45,7 +43,7 @@ class StateSelectSerializer(ModelSerializer):
 
 
 # -*-  Country  -*-
-class CountrySerializer(ModelSerializer):
+class CountrySerializer(AuditableSerializerMixin, serializers.ModelSerializer):
     class Meta:
         model = Country
         fields = "__all__"
@@ -64,7 +62,7 @@ class CountrySelectSerializer(ModelSerializer):
 
 
 # -*-  City  -*-
-class CitySerializer(ModelSerializer):
+class CitySerializer(AuditableSerializerMixin, serializers.ModelSerializer):
     class Meta:
         model = City
         fields = "__all__"

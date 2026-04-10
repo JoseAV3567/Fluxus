@@ -1,90 +1,87 @@
 from django.db import transaction
-from apps.api.roster.models import Employee, MedicalRecord, EmergencyContact, EmployeeAddress
+from apps.api.roster.models import (
+    Employee,
+    MedicalRecord,
+    EmergencyContact,
+    EmployeeAddress,
+)
+from .serializers import (
+    EmployeeSerializer,
+    EmployeeAddressSerializer,
+    MedicalRecordSerializer,
+    EmergencyContactSerializer,
+)
+
 
 class EmployeeService:
-    
+
     @staticmethod
     @transaction.atomic
     def save_full_employee(data, instance=None):
-        medical_data = data.pop('medical_records', []) 
-        contacts_data = data.pop('emergency_contacts', [])
-        addresses_data = data.pop('addresses', [])
+        # 1. Extraer las listas de datos anidados
+        medical_data = data.pop("medical_records", [])
+        contacts_data = data.pop("emergency_contacts", [])
+        addresses_data = data.pop("addresses", [])
 
-        employee_kwargs = {
-            'first_name': data.get('first_name'),
-            'father_last_name': data.get('father_last_name'),
-            'mother_last_name': data.get('mother_last_name'),
-            'gender': data.get('gender'),
-            'contract_type': data.get('contract_type'),
-            'degree': data.get('degree'),
-            'rfc': data.get('rfc'),
-            'curp': data.get('curp'),
-            'birth_date': data.get('birth_date') or None,
-            'hire_date': data.get('hire_date') or None,
-            'termination_date': data.get('termination_date') or None,
-            'notes': data.get('notes'),
-            'email': data.get('email'),
-            'department_id': data.get('department'),
-            'position_id': data.get('position'),
-            'status_id': data.get('status'),
+        # 2. Extraer los campos de auditoría del primer nivel
+        # Usamos pop() si no quieres que el EmployeeSerializer intente validarlos,
+        # o get() si el EmployeeSerializer ya los tiene definidos.
+        audit_kwargs = {
+            "audit_cid": data.get("audit_cid"),
+            "audit_change_reason": data.get("audit_change_reason"),
+            "audit_notes": data.get("audit_notes"),
+            "audit_user": data.get("audit_user"),
         }
+        # Limpiamos los que vengan como None por si acaso
+        audit_kwargs = {k: v for k, v in audit_kwargs.items() if v is not None}
 
-        if instance:
-            for attr, value in employee_kwargs.items():
-                if value is not None:
-                    setattr(instance, attr, value)
-            instance.save()
-            employee = instance
-        else:
-            employee = Employee.objects.create(**employee_kwargs)
+        # --- VALIDACIÓN DE API ---
+        manager_id = data.get("direct_manager")
+        if instance and manager_id and str(manager_id) == str(instance.id):
+            raise Exception("Un empleado no puede ser su propio jefe.")
 
-        # 4. Guardar Datos Médicos (Con herencia de tipo de sangre)
-        if instance and medical_data is not None:
-            employee.medical_records.all().delete()
-            
-        # Obtenemos el tipo de sangre de la primera ficha (si existe)
-        master_blood_type = ""
-        if medical_data and len(medical_data) > 0:
-            master_blood_type = medical_data[0].get('blood_type', '')
+        # 3. Guardar al Empleado (Pasando los datos de auditoría)
+        employee_serializer = EmployeeSerializer(instance=instance, data=data)
+        employee_serializer.is_valid(raise_exception=True)
+        employee_instance = employee_serializer.save(**audit_kwargs)
 
-        for medical in medical_data:
-            if any(medical.values()):
-                MedicalRecord.objects.create(
-                    employee=employee,
-                    blood_type=master_blood_type,  # <--- Asignamos el maestro a todas
-                    chronic_diseases=medical.get('chronic_diseases', ''),
-                    allergies=medical.get('allergies', ''),
-                    notes=medical.get('notes', '')
-                )
+        # --- 4. FUNCIÓN AUXILIAR PARA GUARDAR/ACTUALIZAR ANIDADOS ---
+        def save_nested_records(model_class, serializer_class, nested_data_list):
+            # Opcional: Obtener los IDs que vienen en el request
+            # incoming_ids = [
+            #     item.get("id") for item in nested_data_list if item.get("id")
+            # ]
 
-        # 5. Guardar Contactos
-        if instance and contacts_data is not None:
-            employee.emergency_contacts.all().delete()
-        
-        for contact in contacts_data:
-            if contact.get('name'):
-                EmergencyContact.objects.create(employee=employee, **contact)
+            # # Si quieres que se borren los registros que el usuario quitó en el frontend:
+            # if instance:
+            #     model_class.objects.filter(employee=employee_instance).exclude(
+            #         id__in=incoming_ids
+            #     ).delete()
 
-        # 6. Guardar Direcciones
-        if instance and addresses_data is not None:
-            employee.addresses.all().delete()
-            
-        for addr in addresses_data:
-            if addr.get('street'):
-                c_id = addr.get('country') or None
-                s_id = addr.get('state') or None
-                city_id = addr.get('city') or None
+            for item in nested_data_list:
+                if any(item.values()):
+                    item["employee"] = employee_instance.id
+                    item_id = item.get(
+                        "id"
+                    )  # Buscamos si el frontend mandó el ID del registro
 
-                EmployeeAddress.objects.create(
-                    employee=employee,
-                    street=addr.get('street', ''),
-                    neighborhood=addr.get('neighborhood', ''),
-                    exterior_number=addr.get('exterior_number', ''),
-                    interior_number=addr.get('interior_number', ''),
-                    zip_code=addr.get('zip_code', ''),
-                    country_id=c_id,
-                    state_id=s_id,
-                    city_id=city_id
-                )
+                    nested_instance = None
+                    if item_id:
+                        # Si hay ID, buscamos el registro existente para hacer UPDATE
+                        nested_instance = model_class.objects.filter(
+                            id=item_id, employee=employee_instance
+                        ).first()
 
-        return employee
+                    # Al pasar instance=nested_instance, DRF sabe si hacer UPDATE o INSERT
+                    serializer = serializer_class(instance=nested_instance, data=item)
+                    serializer.is_valid(raise_exception=True)
+
+                    # Guardamos inyectando los campos de auditoría extraídos
+                    serializer.save(**audit_kwargs)
+
+        # 5. Ejecutar la actualización de los anidados
+        save_nested_records(MedicalRecord, MedicalRecordSerializer, medical_data)
+        save_nested_records(EmergencyContact, EmergencyContactSerializer, contacts_data)
+        save_nested_records(EmployeeAddress, EmployeeAddressSerializer, addresses_data)
+
+        return employee_instance

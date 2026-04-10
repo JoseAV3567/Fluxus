@@ -74,6 +74,7 @@ class Login(TokenObtainPairView):
                     "roles": [r.upper() for r in user_serializer.data.get("roles", [])],
                     "avatar": {"url": user.avatar.url if user.avatar else None},
                     "email": user.email,
+                    "must_change_password": user.changed_your_password,
                 }
 
                 response_data = {

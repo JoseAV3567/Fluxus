@@ -4,15 +4,22 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { BaseLayout } from "@/components/layouts/base-layout"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardDescription, CardTitle } from "@/components/ui/card"
 import { FormInput } from "@/components/ui/input"
 import { Form } from "@/components/ui/form"
-import { Save, PlusCircle } from "lucide-react"
 import { useState, useEffect } from "react"
 import { Separator } from "@/components/ui/separator"
 import { useNavigate, useParams } from "react-router-dom"
 import { showSuccessAlert, showErrorAlert } from "@/components/ui/alerts"
+
+// -*- IMPORTAMOS EL NUEVO COMPONENTE -*-
+import { FormActionButtons } from "@/components/form-action-buttons"
+
+// -*- IMPORTAMOS EL MODAL Y SU TIPO -*-
+import { SecurityAuthModal } from "@/components/modals/security-auth-modal"
+import type { AuthFormValues } from "@/components/modals/security-auth-modal"
+import { selectCurrentUser } from "@/app/states/auth"
+import { useSelector } from "react-redux"
 
 // -*- ENDPOINTS Y SERVICIOS -*-
 import {
@@ -29,13 +36,28 @@ const formSchema = z.object({
 
 type StatusFormValues = z.infer<typeof formSchema>
 
+// -*- OPCIONES DE MOTIVOS ESPECÍFICAS PARA ESTATUS -*-
+const STATUS_REASON_OPTIONS = [
+    { value: "CREACIÓN DE ESTATUS", label: "CREACIÓN DE ESTATUS" },
+    { value: "ACTUALIZACIÓN DE ESTATUS", label: "ACTUALIZACIÓN DE ESTATUS" },
+    { value: "CORRECCIÓN DE DATOS", label: "CORRECCIÓN DE DATOS" },
+    { value: "INACTIVACIÓN DE ESTATUS", label: "INACTIVACIÓN DE ESTATUS" }
+];
+
 export default function StatusSettingsPage() {
     const navigate = useNavigate()
     const { id } = useParams()
     const isEditMode = Boolean(id)
 
+    const currentUser = useSelector(selectCurrentUser);
+    const currentUserName = currentUser?.username || "SISTEMA";
+
     // -*- ESTADOS LOCALES -*-
     const [submitType, setSubmitType] = useState<'save' | 'create_another' | 'continue_editing'>('save')
+
+    // -*- ESTADOS DEL MODAL -*-
+    const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+    const [pendingFormData, setPendingFormData] = useState<StatusFormValues | null>(null);
 
     // -*- CONFIGURACIÓN DEL FORMULARIO -*-
     const form = useForm<StatusFormValues>({
@@ -47,17 +69,14 @@ export default function StatusSettingsPage() {
     })
 
     // -*- HOOKS DE API -*-
-    const { data: statusDataResponse, isLoading: isFetching } = useGetStatusByIdQuery(id)
+    const { data: statusDataResponse, isLoading: isFetching } = useGetStatusByIdQuery(id, { skip: !isEditMode })
     const [postStatus, { isLoading: isCreating }] = usePostStatusMutation()
     const [putStatus, { isLoading: isUpdating }] = usePutStatusMutation()
-
-    console.log(statusDataResponse?.name)
 
     const isSaving = isCreating || isUpdating
 
     // -*- CARGA DE DATOS PARA EDICIÓN -*-
     useEffect(() => {
-
         if (isEditMode && statusDataResponse) {
             form.reset({
                 name: statusDataResponse.name || "",
@@ -66,16 +85,34 @@ export default function StatusSettingsPage() {
         }
     }, [isEditMode, statusDataResponse, form])
 
-    // -*- MANEJO DEL ENVÍO DEL FORMULARIO -*-
-    async function onSubmit(data: StatusFormValues) {
+    // -*- PASO 1: INTERCEPTAMOS EL ENVÍO DEL FORMULARIO -*-
+    function handlePreSubmit(data: StatusFormValues) {
+        setPendingFormData(data);
+        setIsAuthModalOpen(true);
+    }
+
+    // -*- PASO 2: EJECUTAMOS EL GUARDADO DESPUÉS DE LA FIRMA -*-
+    async function handleConfirmAction(authData: AuthFormValues) {
+        if (!pendingFormData) return; 
+        setIsAuthModalOpen(false);
+
         try {
+            const payloadToSubmit = {
+                ...pendingFormData,
+                audit_change_reason: authData.reason,
+                audit_notes: authData.notes,
+                audit_user: currentUserName,
+            };
+            console.log(payloadToSubmit)
+
+            // 2. Ejecutamos la petición a la API
             if (isEditMode) {
-                await putStatus({ id, data }).unwrap()
+                await putStatus({ id, data: payloadToSubmit }).unwrap()
             } else {
-                await postStatus(data).unwrap()
+                await postStatus(payloadToSubmit).unwrap()
             }
 
-            // -*- ALERTA DE ÉXITO -*-
+            // 3. Mostramos la alerta de éxito
             await showSuccessAlert(
                 '¡Proceso completado!',
                 isEditMode
@@ -83,25 +120,22 @@ export default function StatusSettingsPage() {
                     : 'El nuevo estatus ha sido registrado en el catálogo.'
             )
 
-            // -*- LÓGICA DE REDIRECCIÓN -*-
+            // 4. Redirigimos o limpiamos el formulario
             if (submitType === 'save') {
                 navigate("/status-cat/")
             } else if (submitType === 'create_another') {
-                if (isEditMode) {
-                    navigate("/status-cat/add")
-                } else {
-                    form.reset()
-                }
+                form.reset({
+                    name: "",
+                    description: "",
+                })
             }
 
         } catch (error: any) {
-            // -*- ALERTA DE ERROR -*-
-            const errorMessage = error?.data?.message || 'Ocurrió un problema al intentar guardar la información. Por favor, verifica los datos.'
+            const errorMessage = error?.data?.message || 'Ocurrió un problema al intentar guardar la información.'
             showErrorAlert('No se pudo guardar', errorMessage)
         }
     }
 
-    // -*- PANTALLA DE CARGA INICIAL -*-
     if (isEditMode && isFetching) {
         return (
             <BaseLayout title="Cargando..." description="Preparando la información del estatus">
@@ -112,7 +146,6 @@ export default function StatusSettingsPage() {
         )
     }
 
-    // -*- RENDERIZADO PRINCIPAL -*-
     return (
         <BaseLayout
             title={isEditMode ? "Modificar Estatus" : "Nuevo Estatus"}
@@ -120,7 +153,7 @@ export default function StatusSettingsPage() {
         >
             <div className="px-4 lg:px-6">
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)}>
+                    <form onSubmit={form.handleSubmit(handlePreSubmit)}>
                         <Card>
                             <CardHeader>
                                 <CardTitle>{isEditMode ? "Detalles del Estatus" : "Información del Estatus"}</CardTitle>
@@ -134,54 +167,38 @@ export default function StatusSettingsPage() {
                                         name="name"
                                         label="Nombre del Estatus"
                                         placeholder="Ej. Activo, En Progreso, Cancelado..."
+                                        className="uppercase"
                                     />
                                     <FormInput
                                         control={form.control}
                                         name="description"
                                         label="Descripción (Opcional)"
                                         placeholder="Añade una breve explicación sobre el uso de este estatus..."
+                                        className="uppercase"
                                         isTextarea
                                     />
                                 </div>
+                                <FormActionButtons
+                                    isEditMode={isEditMode}
+                                    isSaving={isSaving}
+                                    submitType={submitType}
+                                    setSubmitType={setSubmitType}
+                                    onCancel={() => navigate("/status-cat/")}
+                                />
 
-                                {/* -*- BOTONES DE ACCIÓN -*- */}
-                                {/* BOTONERA DE ACCIONES */}
-                                <div className="flex flex-wrap items-center gap-3 pt-6 border-t mt-8">
-                                    <Button
-                                        type="submit"
-                                        disabled={isSaving}
-                                        onClick={() => setSubmitType('save')}
-                                        className="uppercase px-8 bg-zinc-900 text-white hover:bg-zinc-800"
-                                    >
-                                        {isSaving && submitType === 'save'
-                                            ? (isEditMode ? "ACTUALIZANDO..." : "GUARDANDO...")
-                                            : <><Save className="w-4 h-4 mr-2" /> {isEditMode ? "ACTUALIZAR" : "GUARDAR"}</>
-                                        }
-                                    </Button>
-
-                                    <Button
-                                        type="submit"
-                                        variant="outline"
-                                        disabled={isSaving}
-                                        onClick={() => setSubmitType('create_another')}
-                                        className="uppercase px-6"
-                                    >
-                                        <PlusCircle className="w-4 h-4 mr-2" /> {isEditMode ? "ACTUALIZAR Y CREAR OTRO" : "GUARDAR Y OTRO"}
-                                    </Button>
-
-                                    <Button
-                                        variant="ghost"
-                                        type="button"
-                                        onClick={() => navigate("/status-cat/")}
-                                        className="uppercase px-6 ml-auto"
-                                    >
-                                        CANCELAR
-                                    </Button>
-                                </div>
                             </CardContent>
                         </Card>
                     </form>
                 </Form>
+
+                <SecurityAuthModal
+                    isOpen={isAuthModalOpen}
+                    onClose={() => setIsAuthModalOpen(false)}
+                    onSuccess={handleConfirmAction}
+                    isParentLoading={isSaving}
+                    actionText={isEditMode ? "actualizar la información del estatus" : "agregar un nuevo estatus"}
+                    reasonOptions={STATUS_REASON_OPTIONS} // <-- AQUÍ PASAMOS LAS OPCIONES DINÁMICAS
+                />
             </div>
         </BaseLayout>
     )

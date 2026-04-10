@@ -141,6 +141,15 @@ export const StatusApiSlice = apiSliceWithRefresh.injectEndpoints({
         body: data,
       }),
     }),
+    // ========================
+    // -*- AUDIT TRAIL -*-
+    // ========================
+    getAuditTrail: builder.query({
+      query: (params) => ({
+        url: "/audit/",
+        params,
+      }),
+    }),
   }),
 });
 
@@ -179,6 +188,9 @@ export const {
   useLazyGetCityByIdQuery,
   usePostCityMutation,
   usePutCityMutation,
+
+  // Audit Trail
+  useGetAuditTrailQuery,
 } = StatusApiSlice;
 
 export default StatusApiSlice;

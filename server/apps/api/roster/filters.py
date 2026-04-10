@@ -32,3 +32,22 @@ class PositionFilter(filters.FilterSet):
         return super().qs.distinct()
 
 
+class EmployeeFilter(filters.FilterSet):
+    direct_manager = filters.NumberFilter(field_name="direct_manager__id")
+    full_name = filters.CharFilter(field_name="full_name", lookup_expr="icontains")
+
+    class Meta:
+        model = Employee
+        fields = [
+            "first_name",
+            "father_last_name",
+            "mother_last_name",
+            "direct_manager",
+            "status__name",
+            "department__name",
+            "position__name",
+        ]
+
+    @property
+    def qs(self):
+        return super().qs.distinct()

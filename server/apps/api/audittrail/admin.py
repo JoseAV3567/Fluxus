@@ -1,119 +1,74 @@
 from django.contrib import admin
-from django.contrib.contenttypes.admin import GenericTabularInline
-from django.contrib.contenttypes.fields import GenericForeignKey
-from django.utils.html import format_html, format_html_join
-from django.utils.safestring import mark_safe
-from unfold.admin import ModelAdmin
+from django.utils.html import format_html
 from auditlog.models import LogEntry
-from apps.api.monitoring.models import TemperatureHumidity
+from auditlog.admin import LogEntryAdmin
 
-if not hasattr(LogEntry, "content_object"):
-    GenericForeignKey("content_type", "object_pk").contribute_to_class(
-        LogEntry, "content_object"
-    )
-
-# -*- DESREGISTRAR EL LOGENTRY ORIGINAL -*-
 try:
     admin.site.unregister(LogEntry)
 except admin.sites.NotRegistered:
     pass
 
-
-# -*- MIXIN PARA UNIFICAR EL DISEÑO DE CAMBIOS -*-
-class AuditLogFormatMixin:
-    @admin.display(description="Cambios Realizados")
-    def ver_cambios_detallados(self, obj):
-        if not obj.changes:
-            return "Sin cambios"
-
-        try:
-            cambios = obj.changes_dict
-            detalles_html = []
-
-            for campo, valores in cambios.items():
-                if isinstance(valores, list) and len(valores) == 2:
-                    valor_viejo, valor_nuevo = valores
-
-                    html_line = format_html(
-                        "<strong>{}:</strong> <del style='color: #ef4444;'>{}</del> ➔ <span style='color: #22c55e; font-weight: bold;'>{}</span>",
-                        campo.capitalize(),
-                        str(valor_viejo),
-                        str(valor_nuevo),
-                    )
-                    detalles_html.append(html_line)
-                else:
-                    # -*- Captura los cambios de ManyToMany (que auditlog suele registrar distinto) -*-
-                    html_line = format_html(
-                        "<strong>{}:</strong> {}", campo.capitalize(), str(valores)
-                    )
-                    detalles_html.append(html_line)
-
-            # -*- Unimos los fragmentos HTML ya seguros -*-
-            return mark_safe("<br>".join(detalles_html))
-        except Exception:
-            return obj.changes
-
-
-# -*- NUESTRO ADMIN DE LOGS PERSONALIZADO -*-
 @admin.register(LogEntry)
-class CustomLogEntryAdmin(AuditLogFormatMixin, ModelAdmin):
-    list_display = (
-        "fecha_creacion",
-        "recurso_modificado",
-        "accion_realizada",
-        "ver_cambios_detallados",
-        "usuario_responsable",
-    )
-    list_filter = ("action",)
-    search_fields = ("object_repr", "changes")
+class CustomLogEntryAdmin(LogEntryAdmin):
+    list_display = [
+        'created', 
+        'resource_url', 
+        'action', 
+        'user_url', 
+        'cambios_detallados', # Tu tabla dinámica irá aquí
+        'motivo_del_cambio'
+    ]
+    
+    list_filter = ['action', 'content_type', 'actor']
+    search_fields = ['additional_data', 'changes']
 
-    # -*- Permisos: SOLO LECTURA -*-
-    def has_add_permission(self, request):
-        return False
+    def motivo_del_cambio(self, obj):
+        if obj.additional_data and isinstance(obj.additional_data, dict):
+            return obj.additional_data.get('razon_cambio', 'N/A')
+        return 'N/A'
+    motivo_del_cambio.short_description = 'Motivo (CFR 21)'
 
-    def has_change_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return False
-
-    # -*- Traducciones -*-
-    @admin.display(description="Fecha de Creación")
-    def fecha_creacion(self, obj):
-        return obj.timestamp
-
-    @admin.display(description="Recurso")
-    def recurso_modificado(self, obj):
-        return obj.object_repr
-
-    @admin.display(description="Acción")
-    def accion_realizada(self, obj):
-        acciones = {0: "Crear", 1: "Actualizar", 2: "Eliminar", 3: "Acceso"}
-        return acciones.get(obj.action, "Desconocido")
-
-    @admin.display(description="Usuario")
-    def usuario_responsable(self, obj):
-        return obj.actor if obj.actor else "Sistema"
-
-
-# -*- INLINE PARA LA PANTALLA DE EDICIÓN -*-
-class AuditLogInline(AuditLogFormatMixin, GenericTabularInline):
-    model = LogEntry
-    extra = 0
-
-    readonly_fields = (
-        "actor",
-        "action",
-        "ver_cambios_detallados",
-        "timestamp",
-        "remote_addr",
-    )
-
-    ct_field = "content_type"
-    ct_fk_field = "object_pk"
-
-    def has_add_permission(self, request, obj=None):
-        return False
-
-    def has_delete_permission(self, request, obj=None):
-        return False
+    # --- Método modificado con Tabla HTML ---
+    def cambios_detallados(self, obj):
+        if not obj.changes:
+            return "Creación / Sin cambios"
+            
+        try:
+            changes = obj.changes_dict
+            
+            # 1. Iniciamos la estructura de la tabla con estilos básicos
+            html = """
+            <table style="width: 100%; text-align: left; border-collapse: collapse; font-size: 12px;">
+                <thead>
+                    <tr style="border-bottom: 2px solid #ddd;">
+                        <th style="padding: 4px 8px;">Columna Modificada</th>
+                        <th style="padding: 4px 8px;">Valor Anterior</th>
+                        <th style="padding: 4px 8px;">Valor Nuevo</th>
+                    </tr>
+                </thead>
+                <tbody>
+            """
+            
+            # 2. Iteramos dinámicamente sobre CUALQUIER columna que haya cambiado
+            for field, values in changes.items():
+                if len(values) == 2:
+                    val_viejo = values[0] if values[0] else "N/A"
+                    val_nuevo = values[1] if values[1] else "N/A"
+                    
+                    # 3. Agregamos una fila por cada campo modificado
+                    html += f"""
+                    <tr style="border-bottom: 1px solid #eee;">
+                        <td style="padding: 4px 8px;"><b>{field}</b></td>
+                        <td style="padding: 4px 8px; color: #dc3545;"><del>{val_viejo}</del></td>
+                        <td style="padding: 4px 8px; color: #198754; font-weight: bold;">{val_nuevo}</td>
+                    </tr>
+                    """
+            
+            # 4. Cerramos la tabla
+            html += "</tbody></table>"
+            return format_html(html)
+            
+        except Exception:
+            return str(obj.changes)
+            
+    cambios_detallados.short_description = 'Detalle de Modificaciones'

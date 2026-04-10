@@ -1,7 +1,9 @@
+# models.py
 from django.db import models
-from unfold.paginator import InfinitePaginator
+from .mixins import AuditableModelMixin
 
-class Status(models.Model):
+
+class Status(AuditableModelMixin):
     name = models.CharField(
         max_length=100,
         verbose_name="Name",
@@ -21,9 +23,6 @@ class Status(models.Model):
         db_column="descripcion",
     )
 
-    paginator = InfinitePaginator
-    show_full_result_count = True
-
     class Meta:
         db_table = "FLUXUS_CAT_ESTATUS"
         verbose_name = "Estatus"
@@ -33,7 +32,7 @@ class Status(models.Model):
         return f"{self.name}"
 
 
-class Country(models.Model):
+class Country(AuditableModelMixin):
     name = models.CharField(max_length=100, verbose_name="Nombre", db_column="nombre")
     status = models.ForeignKey(Status, on_delete=models.CASCADE, db_column="id_estatus")
 
@@ -46,7 +45,7 @@ class Country(models.Model):
         return self.name
 
 
-class State(models.Model):
+class State(AuditableModelMixin):
     name = models.CharField(max_length=100, verbose_name="Nombre", db_column="nombre")
     country = models.ForeignKey(Country, on_delete=models.CASCADE, db_column="id_pais")
 
@@ -59,7 +58,7 @@ class State(models.Model):
         return self.name
 
 
-class City(models.Model):
+class City(AuditableModelMixin):
     name = models.CharField(max_length=100, verbose_name="Nombre", db_column="nombre")
     state = models.ForeignKey(State, on_delete=models.CASCADE, db_column="id_estados")
 
@@ -70,4 +69,3 @@ class City(models.Model):
 
     def __str__(self):
         return self.name
-

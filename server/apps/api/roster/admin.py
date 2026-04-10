@@ -35,7 +35,7 @@ class SupervisionInline(TabularInline):
 
 @admin.register(Department)
 class DepartmentAdmin(ModelAdmin):
-    list_display = ("id", "name", "description", "parent__name")
+    list_display = ("id", "name", "description",)
     search_fields = ("name",)
     list_display_links = ("id", "name", "description")
 
@@ -77,8 +77,8 @@ class EmployeeAdmin(ModelAdmin):
                     ("first_name", "father_last_name", "mother_last_name"),
                     ("gender", "contract_type", "degree"),
                     ("rfc", "curp", "birth_date"),
-                    ("department", "position", "status","email"),
-                    ("hire_date", "termination_date"),
+                    ("department", "position", "status", "email"),
+                    ("hire_date", "termination_date", "user"),
                     "notes",
                 ),
             },

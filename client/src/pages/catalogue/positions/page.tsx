@@ -29,8 +29,8 @@ export default function PositionPage() {
 
   return (
     <BaseLayout
-      title="Gestión de Posiciones"
-      description="Panel principal para la administración y control de los permisos registrados en el sistema."
+      title="Gestión de Puestos"
+      description="Panel principal para la administración y control de los puestos registrados en el sistema."
     >
       {/* Vista para dispositivos móviles (Restringida) */}
       <div className="md:hidden">

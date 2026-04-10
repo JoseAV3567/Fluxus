@@ -8,20 +8,36 @@ import { Input } from "@/components/ui/input"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useNavigate } from "react-router-dom"
 import { DataTableFacetedFilter } from "@/components/data-table-faceted-filter"
+
+// Importamos tus hooks (Ajusta las rutas según la estructura de tu proyecto)
 import { useGetStatusSelectQuery } from "@/services/base.services"
+import { useGetDepartmentSelectQuery } from "@/services/department.services" // <-- Ajusta esta ruta
+import { useGetPositionSelectQuery } from "@/services/position.services"     // <-- Ajusta esta ruta
 
 export interface DataTableFiltersProps<TData> {
   table: TanStackTable<TData>
   onAddRecord?: (data: any) => void
-  // 3. Actualizamos la interfaz
-  setFilter: React.Dispatch<React.SetStateAction<{ page: number; page_size: number; search: string; status__name: string }>>
+  // 1. Actualizamos la interfaz para incluir todos los filtros
+  setFilter: React.Dispatch<React.SetStateAction<{
+    page: number;
+    page_size: number;
+    search: string;
+    status__name: string;
+    department__name: string; // Agregado
+    position__name: string;   // Agregado
+  }>>
   currentSearch: string
 }
 
 export function DataTableFilters<TData>({ table, onAddRecord, setFilter, currentSearch }: DataTableFiltersProps<TData>) {
   const navigate = useNavigate()
 
-  const isFiltered = currentSearch.length > 0 || (table.getColumn("status_name")?.getFilterValue() as string[])?.length > 0
+  // 2. Evaluamos si CUALQUIER filtro está activo para mostrar el botón "Limpiar"
+  const isFiltered =
+    currentSearch.length > 0 ||
+    (table.getColumn("status_name")?.getFilterValue() as string[])?.length > 0 ||
+    (table.getColumn("department_name")?.getFilterValue() as string[])?.length > 0 ||
+    (table.getColumn("position_name")?.getFilterValue() as string[])?.length > 0
 
   const handleSearchChange = (value: string) => {
     setFilter(prev => ({
@@ -32,18 +48,28 @@ export function DataTableFilters<TData>({ table, onAddRecord, setFilter, current
   }
 
   const handleClearFilters = () => {
+    // 3. Limpiamos TODAS las variables del estado global
     setFilter(prev => ({
       ...prev,
       search: "",
-      status__name: "", // 4. Limpiamos la variable correcta
+      status__name: "",
+      department__name: "",
+      position__name: "",
       page: 1
     }))
+
+    // 4. Limpiamos el estado interno de la tabla para cada columna
     table.getColumn("status_name")?.setFilterValue(undefined)
+    table.getColumn("department_name")?.setFilterValue(undefined)
+    table.getColumn("position_name")?.setFilterValue(undefined)
   }
 
+  // 5. Consumimos las APIs para obtener las opciones de cada filtro
   const { data: status_data } = useGetStatusSelectQuery({
     refetchOnMountOrArgChange: true,
   })
+  const { data: department_data } = useGetDepartmentSelectQuery({})
+  const { data: position_data } = useGetPositionSelectQuery({})
 
   return (
     <div className="flex items-center justify-between">
@@ -63,7 +89,23 @@ export function DataTableFilters<TData>({ table, onAddRecord, setFilter, current
           title="Estatus"
           options={status_data || []}
           setFilter={setFilter}
-          filterKey="status__name" 
+          filterKey="status__name"
+        />
+        <DataTableFacetedFilter
+          column={table.getColumn("department_name")}
+          title="Departamento"
+          // 6. Pasamos la data correcta de departamentos
+          options={department_data || []}
+          setFilter={setFilter}
+          filterKey="department__name"
+        />
+        <DataTableFacetedFilter
+          column={table.getColumn("position_name")}
+          title="Posición"
+          // 7. Pasamos la data correcta de posiciones
+          options={position_data || []}
+          setFilter={setFilter}
+          filterKey="position__name"
         />
 
         {isFiltered && (

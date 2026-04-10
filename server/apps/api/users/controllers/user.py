@@ -14,6 +14,7 @@ from apps.api.users.models import User, PasswordHistory
 from apps.api.users.serializers import *
 from apps.base.viewsets import GenericViewSet
 from apps.base.models import Status  # Asumiendo que el modelo se llama Status
+from apps.api.roster.models import Employee
 
 
 @extend_schema(tags=["Users"])
@@ -28,6 +29,7 @@ class UserController(GenericViewSet):
         "partial_update": UserDefaultSerializer,
         "retrieve": UserDefaultSerializer,
         "change_password": ChangePasswordSerializer,
+        "change_password_login": ChangePasswordSerializer,
     }
 
     search_fields = [
@@ -143,7 +145,7 @@ class UserController(GenericViewSet):
     def select(self, request):
         # -*- Selector simplificado de usuarios activos -*-
         queryset = self.filter_queryset(
-            User.objects.only("pk", "username").filter(is_active=True)
+            User.objects.only("pk", "username").filter(status__name="ACTIVO")
         )
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
@@ -291,3 +293,175 @@ class UserController(GenericViewSet):
 
         except User.DoesNotExist:
             return Response({"error": "Usuario no encontrado."}, status=404)
+
+    @action(detail=False, methods=["POST"], url_path="create-from-employee")
+    def create_from_employee(self, request):
+        # -*- Actualizado para vincular el usuario al empleado -*-
+        data = request.data
+        employee_id = data.get("employee_id")
+        first_name = data.get("first_name", "").lower().strip()
+        last_name = data.get("father_last_name", "").lower().strip()
+        mother_last_name = data.get("mother_last_name", "").lower().strip()
+        email = data.get("email", "").lower().strip()
+        roles = data.get("roles", [])  # El frontend manda un array 'roles'
+        password = data.get("password")
+
+        if not employee_id or not first_name or not last_name or not email:
+            return Response({"error": "Datos del empleado incompletos"}, status=400)
+
+        # 1. Buscamos al empleado
+        # ¡OJO! Ajusta la importación de Employee según la app donde esté tu modelo
+        employee = Employee.objects.filter(id=employee_id).first()
+
+        if not employee:
+            return Response(
+                {"error": "Empleado no encontrado en la base de datos."}, status=404
+            )
+        if employee.user:
+            return Response(
+                {"error": "Este empleado ya tiene un usuario vinculado."}, status=400
+            )
+
+        # 2. Lógica de generación de username
+        clean_first = first_name.replace(" ", "")
+        clean_last = last_name.replace(" ", "")
+        clean_mother = mother_last_name.replace(" ", "")
+
+        # 💡 AQUÍ LO CONVERTIMOS A MAYÚSCULAS
+        username = f"{clean_first[0]}{clean_last}".upper()
+
+        if User.objects.filter(username=username).exists():
+            # 💡 AQUÍ TAMBIÉN LO CONVERTIMOS A MAYÚSCULAS SI ENTRA A LA VARIANTE
+            username = f"{clean_first[0]}{clean_last}{clean_mother}".upper()
+
+        if User.objects.filter(username=username).exists():
+            return Response(
+                {"error": f"El usuario {username} ya existe incluso con variantes."},
+                status=400,
+            )
+
+        try:
+            # 3. Crear el usuario
+            active_status = Status.objects.filter(name__iexact="ACTIVO").first()
+            user = User.objects.create_user(
+                username=username, email=email, password=password, status=active_status
+            )
+
+            # 4. Asignar Roles
+            if roles:
+                user.roles.set(roles)
+
+            # 5. ASIGNAR EL USUARIO AL EMPLEADO
+            employee.user = user
+            employee.save()
+
+            return Response(
+                {
+                    "message": "Usuario generado y vinculado al empleado exitosamente",
+                    "username": username,
+                    "email": email,
+                },
+                status=201,
+            )
+
+        except Exception as e:
+            return Response({"error": str(e)}, status=400)
+
+    @action(detail=False, methods=["GET"], url_path="verify-employee-user")
+    def verify_employee_user(self, request):
+        employee_id = request.query_params.get("employee_id")
+        first_name = request.query_params.get("first_name", "").lower().strip()
+        last_name = request.query_params.get("father_last_name", "").lower().strip()
+        mother_last_name = (
+            request.query_params.get("mother_last_name", "").lower().strip()
+        )
+
+        if employee_id:
+            user_already_linked = Employee.objects.filter(
+                pk=employee_id, user__isnull=False
+            ).exists()
+            print(user_already_linked)
+
+            if user_already_linked:
+                return Response(
+                    {
+                        "available": False,
+                        "message": "Este empleado ya tiene un usuario de sistema asignado.",
+                    },
+                    status=200,
+                )
+
+        # 2. Verificar datos mínimos para sugerir nombre de usuario
+        if not first_name or not last_name:
+            return Response({"error": "Faltan datos del empleado"}, status=400)
+
+        # Limpiamos espacios
+        first_name = first_name.replace(" ", "")
+        last_name = last_name.replace(" ", "")
+        mother_last_name = mother_last_name.replace(" ", "")
+
+        base_username = f"{first_name[0]}{last_name}"
+        alt_username = f"{first_name[0]}{last_name}{mother_last_name}"
+
+        base_exists = User.objects.filter(username=base_username).exists()
+        alt_exists = User.objects.filter(username=alt_username).exists()
+
+        # 3. Verificar si ambas combinaciones están ocupadas
+        if base_exists and alt_exists:
+            return Response(
+                {
+                    "available": False,
+                    "message": f"Los usuarios '{base_username}' y '{alt_username}' ya existen. No hay combinaciones automáticas disponibles.",
+                },
+                status=200,
+            )
+
+        # 4. Retornar el usuario sugerido disponible
+        suggested = alt_username if base_exists else base_username
+        return Response(
+            {"available": True, "suggested_username": suggested.upper()}, status=200
+        )
+
+    @action(
+        detail=True,
+        methods=["PUT"],
+        url_path="change-password-login",
+        # permission_classes=[IsAuthenticated],
+    )
+    def change_password_login(self, request, pk=None):
+        # get_object ya usa el pk de la URL automáticamente, no necesitas pasar pk=pk
+        instance = self.get_object(pk=pk)
+
+        # 1. Validamos que el usuario solo edite su propia cuenta (o sea admin)
+        if request.user != instance and not request.user.is_staff:
+            return Response(
+                {
+                    "error": "No tienes permiso para cambiar la contraseña de este usuario."
+                },
+                status=403,
+            )
+
+        # 2. Le PASAMOS LA INSTANCIA al serializador
+        serializer = ChangePasswordSerializer(
+            instance=instance,  # <-- ESTO ES CLAVE
+            data=request.data,
+            context={"request": request},
+        )
+
+        if serializer.is_valid():
+            # 3. Guardamos y capturamos el objeto ya actualizado con la nueva pass
+            updated_user = serializer.save()
+
+            # 4. Modificamos y guardamos usando el objeto actualizado
+            updated_user.changed_your_password = True
+            updated_user.save()
+
+            return Response(
+                {
+                    "message": "Contraseña actualizada correctamente.",
+                    "must_change_password": updated_user.changed_your_password,
+                },
+                status=200,
+            )
+
+        return Response(serializer.errors, status=400)

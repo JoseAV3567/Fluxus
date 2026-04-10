@@ -88,7 +88,7 @@ export const columns: ColumnDef<any>[] = [
     },
     filterFn: (row, id, value) => value.includes(row.getValue(id)),
   },
-    {
+  {
     accessorKey: "code",
     header: ({ column }) => <DataTableColumnHeader column={column} title="Código" />,
     cell: ({ row }) => {

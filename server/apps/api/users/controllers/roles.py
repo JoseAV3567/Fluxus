@@ -25,7 +25,7 @@ class RoleController(GenericViewSet):
 
     def list(self, request, *args, **kwargs):
         # -*- Obtiene el listado de roles con soporte para paginación y filtros -*-
-        queryset = self.filter_queryset(self.get_queryset()).order_by('-id')
+        queryset = self.filter_queryset(self.get_queryset()).order_by("-id")
         page = self.paginate_queryset(queryset)
 
         serializer = self.get_serializer(page, many=True)
@@ -43,7 +43,6 @@ class RoleController(GenericViewSet):
 
     def create(self, request):
         # -*- Crea un nuevo rol validando los datos de entrada -*-
-        print(request.data)
         serializer = self.get_serializer(data=request.data)
         if serializer.is_valid():
             serializer.save()

@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
-import { useSelector } from "react-redux" // <--- IMPORTANTE
+import { useSelector } from "react-redux"
 import { BaseLayout } from "@/components/layouts/base-layout"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardDescription, CardTitle } from "@/components/ui/card"
@@ -17,13 +17,26 @@ import {
   useGetUserByIdQuery
 } from '@/services/users.services'
 import { useGetStatusSelectQuery } from '@/services/base.services'
-import { selectCurrentRole } from "@/app/states/auth" // <--- AJUSTA ESTA RUTA A TU ARCHIVO
+import { selectCurrentRole, selectCurrentUser } from "@/app/states/auth"
 import { Upload, User } from "lucide-react"
 import { useRef, useState, useEffect, useMemo } from "react"
 import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
 import { useNavigate, useParams } from "react-router-dom"
 import { showSuccessAlert, showErrorAlert } from "@/components/ui/alerts"
+
+// -*- MODAL Y BOTONERA -*-
+import { SecurityAuthModal, type AuthFormValues } from "@/components/modals/security-auth-modal"
+import { FormActionButtons } from "@/components/form-action-buttons"
+
+// --- OPCIONES DE MOTIVOS ESPECÍFICAS PARA USUARIOS ---
+const USER_REASON_OPTIONS = [
+  { value: "CREACIÓN DE USUARIO", label: "CREACIÓN DE USUARIO" },
+  { value: "ACTUALIZACIÓN DE PERFIL", label: "ACTUALIZACIÓN DE PERFIL" },
+  { value: "CAMBIO DE ROLES/PERMISOS", label: "CAMBIO DE ROLES/PERMISOS" },
+  { value: "CAMBIO DE CONTRASEÑA", label: "CAMBIO DE CONTRASEÑA" },
+  { value: "CORRECCIÓN DE DATOS", label: "CORRECCIÓN DE DATOS" }
+];
 
 // --- ESQUEMA DINÁMICO ---
 const getUserSchema = (isEditMode: boolean) => {
@@ -33,16 +46,18 @@ const getUserSchema = (isEditMode: boolean) => {
     password: z.string().optional(),
     confirmPassword: z.string().optional(),
     roles: z.array(z.string()).min(1, "DEBES SELECCIONAR AL MENOS UN PERMISO"),
-    status: z.string().min(1, "EL status ES OBLIGATORIO"),
+    status: z.string().min(1, "EL STATUS ES OBLIGATORIO"),
     isSuperuser: z.boolean(),
   }).superRefine((data, ctx) => {
-    if (!isEditMode && (!data.password || data.password.length === 0)) {
+    if (!isEditMode && (!data.password || data.password.trim() === "")) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: "LA CONTRASEÑA ES OBLIGATORIA", path: ["password"] });
     }
-    if (data.password) {
+    if (data.password && data.password.length > 0) {
       if (data.password.length < 8) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "MÍNIMO 8 CARACTERES", path: ["password"] });
-      if (!/[A-Z]/.test(data.password)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "DEBE TENER UNA MAYÚSCULA", path: ["password"] });
-      if (!/[0-9]/.test(data.password)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "DEBE TENER UN NÚMERO", path: ["password"] });
+      if (!/[A-Z]/.test(data.password)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "DEBE TENER AL MENOS UNA MAYÚSCULA (A-Z)", path: ["password"] });
+      if (!/[a-z]/.test(data.password)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "DEBE TENER AL MENOS UNA MINÚSCULA (a-z)", path: ["password"] });
+      if (!/[0-9]/.test(data.password)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "DEBE TENER AL MENOS UN NÚMERO (0-9)", path: ["password"] });
+      if (!/[^A-Za-z0-9]/.test(data.password)) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "DEBE TENER UN CARÁCTER ESPECIAL (Ej: !, @, #)", path: ["password"] });
       if (data.password !== data.confirmPassword) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "LAS CONTRASEÑAS NO COINCIDEN", path: ["confirmPassword"] });
     }
   });
@@ -55,19 +70,26 @@ export default function UserSettingsPage() {
   const { id } = useParams()
   const isEditMode = Boolean(id)
 
-  // --- LÓGICA DE PERMISOS ---
+  // --- LÓGICA DE USUARIO Y AUDITORÍA ---
+  const currentUser = useSelector(selectCurrentUser);
+  const currentUserName = currentUser?.username || "SISTEMA";
   const userRoles = useSelector(selectCurrentRole) || []
-  // Verificamos si es ADMINISTRADOR (funciona si es array de strings o de objetos con propiedad name/label)
+
   const isAdmin = useMemo(() => {
     return userRoles.some((role: any) =>
       (typeof role === 'string' ? role : (role.name || role.label || "")) === 'ADMINISTRADOR'
     )
   }, [userRoles])
 
+  // --- ESTADOS LOCALES ---
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [profileImage, setProfileImage] = useState<string | null>(null)
   const [avatarFile, setAvatarFile] = useState<File | null>(null)
   const [submitType, setSubmitType] = useState<'save' | 'create_another' | 'continue_editing'>('save')
+
+  // --- ESTADOS DEL MODAL ---
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [pendingFormData, setPendingFormData] = useState<UserFormValues | null>(null);
 
   const formSchema = useMemo(() => getUserSchema(isEditMode), [isEditMode])
   const form = useForm<UserFormValues>({
@@ -107,15 +129,31 @@ export default function UserSettingsPage() {
     }
   }, [isEditMode, userDataResponse, form])
 
-  async function onSubmit(data: UserFormValues) {
+  // -*- PASO 1: INTERCEPTAR EL ENVÍO -*-
+  function handlePreSubmit(data: UserFormValues) {
+    setPendingFormData(data);
+    setIsAuthModalOpen(true);
+  }
+
+  // -*- PASO 2: CONFIRMAR ACCIÓN Y GUARDAR -*-
+  async function handleConfirmAction(authData: AuthFormValues) {
+    if (!pendingFormData) return;
+    setIsAuthModalOpen(false);
+
     const formData = new FormData()
-    formData.append('username', data.username)
-    formData.append('email', data.email)
-    if (data.password) formData.append('password', data.password)
-    if (data.status) formData.append('status', data.status)
-    formData.append('is_superuser', String(data.isSuperuser))
-    data.roles.forEach((roleId) => formData.append('roles', roleId))
+    formData.append('username', pendingFormData.username)
+    formData.append('email', pendingFormData.email)
+    if (pendingFormData.password) formData.append('password', pendingFormData.password)
+    if (pendingFormData.status) formData.append('status', pendingFormData.status)
+    formData.append('is_superuser', String(pendingFormData.isSuperuser))
+
+    pendingFormData.roles.forEach((roleId) => formData.append('roles', roleId))
     if (avatarFile) formData.append('avatar', avatarFile)
+
+    // Inyectamos datos de auditoría en el FormData
+    formData.append('audit_change_reason', authData.reason)
+    formData.append('audit_notes', authData.notes)
+    formData.append('audit_user', currentUserName)
 
     try {
       if (isEditMode) {
@@ -137,6 +175,7 @@ export default function UserSettingsPage() {
         } else {
           form.reset()
           setProfileImage(null)
+          setAvatarFile(null)
         }
       }
     } catch (error: any) {
@@ -158,7 +197,9 @@ export default function UserSettingsPage() {
   if (isEditMode && isFetchingUser) {
     return (
       <BaseLayout title="Cargando..." description="Obteniendo datos del usuario">
-        <div className="flex justify-center items-center h-64">Cargando información...</div>
+        <div className="flex justify-center items-center h-64 text-muted-foreground">
+          Cargando información del perfil...
+        </div>
       </BaseLayout>
     )
   }
@@ -170,11 +211,11 @@ export default function UserSettingsPage() {
     >
       <div className="px-4 lg:px-6">
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)}>
+          <form onSubmit={form.handleSubmit(handlePreSubmit)}>
             <Card>
               <CardHeader>
                 <CardTitle>{isEditMode ? "Edición de perfil" : "Configuración de perfil"}</CardTitle>
-                <CardDescription>Actualiza la información y permisos</CardDescription>
+                <CardDescription>Actualiza la información y permisos del usuario.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="flex items-center gap-6">
@@ -200,14 +241,13 @@ export default function UserSettingsPage() {
                 <Separator className="mb-10" />
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <FormInput control={form.control} name="username" label="Nombre" placeholder="Nombre" />
+                  <FormInput control={form.control} name="username" label="Nombre" placeholder="Nombre" className="uppercase" />
                   <FormInput control={form.control} name="email" label="Correo" type="email" placeholder="Correo" />
                   <FormInput control={form.control} name="password" label="Contraseña" type="password" />
                   <FormInput control={form.control} name="confirmPassword" label="Confirmar" type="password" />
                   <FormInput control={form.control} name="roles" label="Roles" options={rolesData} multiple />
                   <FormInput control={form.control} name="status" label="Status" options={statusData} />
 
-                  {/* CAMPO PROTEGIDO: Solo ADMIN puede cambiarlo */}
                   <FormField
                     control={form.control}
                     name="isSuperuser"
@@ -219,12 +259,12 @@ export default function UserSettingsPage() {
                         <FormControl>
                           <div
                             className={cn(
-                              "flex h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-1 text-sm uppercase transition-all",
+                              "flex h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-1 text-sm transition-all",
                               isAdmin ? "cursor-pointer hover:bg-accent/50" : "cursor-not-allowed opacity-60 bg-zinc-50"
                             )}
                             onClick={() => isAdmin && field.onChange(!field.value)}
                           >
-                            <span >
+                            <span className="uppercase">
                               {field.value ? "Sí, con acceso total" : "No"}
                             </span>
                             <div
@@ -246,34 +286,26 @@ export default function UserSettingsPage() {
                   />
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 pt-6 border-t mt-8">
-                  <Button
-                    type="submit"
-                    disabled={isSaving}
-                    onClick={() => setSubmitType('save')}
-                    className="uppercase px-8 bg-zinc-900 text-white"
-                  >
-                    {isSaving && submitType === 'save' ? "PROCESANDO..." : "GUARDAR"}
-                  </Button>
-
-                  <Button
-                    type="submit"
-                    variant="outline"
-                    disabled={isSaving}
-                    onClick={() => setSubmitType('create_another')}
-                    className="uppercase px-6"
-                  >
-                    {isEditMode ? "ACTUALIZAR Y OTRO" : "GUARDAR Y OTRO"}
-                  </Button>
-
-                  <Button variant="ghost" type="button" onClick={() => navigate("/users-cat/")} className="uppercase px-6 ml-auto">
-                    CANCELAR
-                  </Button>
-                </div>
+                <FormActionButtons
+                  isEditMode={isEditMode}
+                  isSaving={isSaving}
+                  submitType={submitType}
+                  setSubmitType={setSubmitType}
+                  onCancel={() => navigate("/users-cat/")}
+                />
               </CardContent>
             </Card>
           </form>
         </Form>
+
+        <SecurityAuthModal
+          isOpen={isAuthModalOpen}
+          onClose={() => setIsAuthModalOpen(false)}
+          onSuccess={handleConfirmAction}
+          isParentLoading={isSaving}
+          actionText={isEditMode ? "actualizar el perfil de usuario" : "registrar un nuevo usuario"}
+          reasonOptions={USER_REASON_OPTIONS} 
+        />
       </div>
     </BaseLayout>
   )

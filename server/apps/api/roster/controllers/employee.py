@@ -7,18 +7,23 @@ from apps.base.viewsets import GenericViewSet
 from apps.api.roster.models import Employee
 from apps.api.roster.serializers import EmployeeSerializer
 from apps.api.roster.utils import EmployeeService
+from ..filters import EmployeeFilter
+
+from django.db.models import F, Value
+from django.db.models.functions import Concat
 
 
 @extend_schema(tags=["Employee"])
 class EmployeeController(GenericViewSet):
     model = Employee
+    filterset_class = EmployeeFilter
     search_fields = ["id", "first_name", "father_last_name"]
     serializers = {"default": EmployeeSerializer}
 
     def get_queryset(self):
         queryset = super().get_queryset()
         return queryset.select_related(
-            "department", "position", "status"
+            "department", "position", "status", "direct_manager"
         ).prefetch_related(
             "medical_records",
             "emergency_contacts",
@@ -30,7 +35,11 @@ class EmployeeController(GenericViewSet):
     def _format_employee_data(self, instance):
         data = self.get_serializer(instance).data
 
-        # CORRECCIÓN AQUÍ: Cambiamos a 'medical_records' (plural) y devolvemos una lista de diccionarios
+        # Garantizamos que el direct_manager viaje correctamente
+        data["direct_manager"] = (
+            instance.direct_manager_id if instance.direct_manager else ""
+        )
+
         data["medical_records"] = [
             {
                 "blood_type": medical.blood_type or "",
@@ -76,24 +85,27 @@ class EmployeeController(GenericViewSet):
         return data
 
     def _clean_frontend_data(self, raw_data):
-        """
-        Destruye cualquier objeto {label, value} que mande el frontend
-        y lo convierte en un simple ID para que la BD no intente crear registros huérfanos.
-        """
-        # Hacemos un deepcopy para poder modificar listas y diccionarios anidados sin problema
         data = copy.deepcopy(raw_data)
 
-        # 1. Limpiamos campos foráneos principales
-        for field in ["status", "department", "position"]:
-            if field in data and isinstance(data[field], dict):
-                data[field] = data[field].get("value")
+        # 1. Limpiamos campos foráneos principales (incluyendo direct_manager)
+        for field in ["status", "department", "position", "direct_manager"]:
+            if field in data:
+                if isinstance(data[field], dict):
+                    data[field] = data[field].get("value")
+
+                # CORRECCIÓN VITAL: Si es un string vacío, lo volvemos None
+                if data[field] in ["", "null", None]:
+                    data[field] = None
 
         # 2. Limpiamos los campos anidados en direcciones
         if "addresses" in data and isinstance(data["addresses"], list):
             for address in data["addresses"]:
                 for field in ["country", "state", "city"]:
-                    if field in address and isinstance(address[field], dict):
-                        address[field] = address[field].get("value")
+                    if field in address:
+                        if isinstance(address[field], dict):
+                            address[field] = address[field].get("value")
+                        if address[field] in ["", "null", None]:
+                            address[field] = None
 
         return data
 
@@ -114,13 +126,12 @@ class EmployeeController(GenericViewSet):
 
     def create(self, request):
         try:
-            # Pasamos los datos por nuestra aspiradora antes de mandarlos al Service
             cleaned_data = self._clean_frontend_data(request.data)
             employee = EmployeeService.save_full_employee(cleaned_data)
             return Response(
                 {
                     "message": "Registro y tablas anexas creadas correctamente",
-                    "id": employee.id,
+                    # "id": employee.id,
                 },
                 status=201,
             )
@@ -161,3 +172,29 @@ class EmployeeController(GenericViewSet):
                 },
                 status=400,
             )
+
+    @action(
+        detail=False,
+        url_name="select_direct_manager",
+        methods=["get"],
+        url_path="select_direct_manager",
+    )
+    def select(self, request):
+        base_queryset = Employee.objects.filter(
+            status__name="ACTIVO",
+            position__name__istartswith="JEFE",
+        ).annotate(
+            value=F("id"),
+            label=Concat(
+                "first_name",
+                Value(" "),
+                "father_last_name",
+                Value(" "),
+                "mother_last_name",
+                Value(" - "),
+                "position__name",
+            ),
+        )
+        queryset = self.filter_queryset(base_queryset)
+        data = queryset.values("value", "label")
+        return Response(list(data))

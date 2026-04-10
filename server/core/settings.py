@@ -24,8 +24,13 @@ ALLOWED_HOSTS = ["*"]
 ROOT_URLCONF = "core.urls"
 WSGI_APPLICATION = "core.wsgi.application"
 CORS_ALLOW_ALL_ORIGINS = True
-# AÑADE ESTA LÍNEA PARA PERMITIR DESCARGAS CORRECTAS:
 CORS_EXPOSE_HEADERS = ["Content-Disposition"]
+
+PGTRIGGER_SCHEMA = "dbo"
+
+AUDITLOG_INCLUDE_ALL_MODELS = True
+
+PGTRIGGER_INSTALL_ON_MIGRATE = True  
 
 CRISPY_TEMPLATE_PACK = "unfold_crispy"
 
@@ -39,7 +44,7 @@ DJANGO_REST_MULTITOKENAUTH_RESET_TOKEN_EXPIRY_TIME = 10 / 60
 
 #  -*- Para producción  -*-
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-EMAIL_HOST = "smtp.gmail.com"  # o tu proveedor (SendGrid, Mailgun, etc.)
+EMAIL_HOST = "smtp.gmail.com" 
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = "victorioescobarjoseangel@gmail.com"
@@ -47,7 +52,6 @@ EMAIL_HOST_PASSWORD = "nurd zznf xxwd mqyc"
 
 TIME_ZONE = "America/Mexico_City"
 
-# Esto le dice a Django que sí use las zonas horarias
 USE_TZ = True
 # -*- Apps & Middleware -*-
 
@@ -61,11 +65,12 @@ DJANGO_APPS = [
 ]
 
 THIRD_APPS = [
+    "pgtrigger",
+    "pghistory",
     "unfold",
     "unfold.contrib.filters",
     "auditlog",
     "crispy_forms",
-    "simple_history",
     "corsheaders",
     "django_filters",
     "rest_framework",
@@ -87,7 +92,7 @@ INSTALLED_APPS = THIRD_APPS + DJANGO_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
-    "corsheaders.middleware.CorsMiddleware",  # Debe ir lo más arriba posible
+    "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -96,6 +101,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "simple_history.middleware.HistoryRequestMiddleware",
     "auditlog.middleware.AuditlogMiddleware",
+    "pghistory.middleware.HistoryMiddleware",
 ]
 
 # -*- CORS Settings (Permite peticiones de cualquier computadora/frontend) -*-
@@ -146,15 +152,11 @@ TEMPLATES = [
 ]
 
 # -*- Session Settings (Django Admin) -*-
-# 1. Forzar a que la sesión expire en un tiempo específico, no cuando se cierre el navegador (opcional, pero recomendado)
 SESSION_EXPIRE_AT_BROWSER_CLOSE = False
 
 # 2. Configurar la duración de la cookie de sesión a 40 minutos (en segundos: 40 * 60)
 SESSION_COOKIE_AGE = 40 * 60
 
-# 3. Guardar (y por lo tanto, reiniciar el contador) de la sesión con cada petición.
-# Si está en True: el usuario tendrá 40 minutos de inactividad antes de que lo saque.
-# Si está en False: a los 40 minutos exactos de haber hecho login, lo sacará (igual que el token JWT).
 SESSION_SAVE_EVERY_REQUEST = False
 
 # -*- Token de el fornent para poder mantener la sesion durante 40mins  -*-
@@ -180,9 +182,8 @@ STATICFILES_DIRS = [
 ]
 
 MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "media"  # <--- CORREGIDO AQUÍ (Consistente con pathlib)
+MEDIA_ROOT = BASE_DIR / "media" 
 
-# -*- Django Rest Framework & JWT -*-
 # -*- Django Rest Framework & JWT -*-
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -332,7 +333,7 @@ UNFOLD = {
             # Submódulo: Ubicaciones
             {
                 "title": _("Direcciones"),
-                "icon": "place",  # Representa ubicación general
+                "icon": "place",  
                 "collapsible": True,
                 "separator": True,
                 "items": [
@@ -360,11 +361,11 @@ UNFOLD = {
                 "collapsible": True,
                 "separator": True,
                 "items": [
-                    {
-                        "title": _("Log de Auditoría"),
-                        "icon": "manage_search",
-                        "link": reverse_lazy("admin:auditlog_logentry_changelist"),
-                    },
+                    # {
+                    #     "title": _("Log de Auditoría"),
+                    #     "icon": "manage_search",
+                    #     "link": reverse_lazy("admin:auditlog_logentry_changelist"),
+                    # },
                     {
                         "title": _("Notificaciones"),
                         "icon": "notifications",
@@ -381,7 +382,7 @@ UNFOLD = {
             },
             {
                 "title": _("Planilla"),
-                "icon": "description",  # Icono de documento/planilla
+                "icon": "description", 
                 "collapsible": True,
                 "separator": True,
                 "items": [

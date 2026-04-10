@@ -4,15 +4,22 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { BaseLayout } from "@/components/layouts/base-layout"
-import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardDescription, CardTitle } from "@/components/ui/card"
 import { FormInput } from "@/components/ui/input"
 import { Form } from "@/components/ui/form"
-import { Save, PlusCircle } from "lucide-react"
 import { useState, useEffect } from "react"
 import { Separator } from "@/components/ui/separator"
 import { useNavigate, useParams } from "react-router-dom"
 import { showSuccessAlert, showErrorAlert } from "@/components/ui/alerts"
+
+// -*- IMPORTAMOS EL NUEVO COMPONENTE -*-
+import { FormActionButtons } from "@/components/form-action-buttons"
+
+// -*- IMPORTAMOS EL MODAL Y SU TIPO -*-
+import { SecurityAuthModal } from "@/components/modals/security-auth-modal"
+import type { AuthFormValues } from "@/components/modals/security-auth-modal"
+import { selectCurrentUser } from "@/app/states/auth"
+import { useSelector } from "react-redux"
 
 // -*- ENDPOINTS Y SERVICIOS -*-
 import {
@@ -20,7 +27,6 @@ import {
     usePutPositionMutation,
     useGetPositionByIdQuery,
 } from '@/services/position.services'
-
 
 // -*- ESQUEMA DE VALIDACIÓN -*-
 const formSchema = z.object({
@@ -36,7 +42,15 @@ export default function PositionSettingsPage() {
     const { id } = useParams()
     const isEditMode = Boolean(id)
 
-    const [submitType, setSubmitType] = useState<'save' | 'create_another'>('save')
+    const currentUser = useSelector(selectCurrentUser);
+    const currentUserName = currentUser?.username || "SISTEMA";
+
+    // -*- ESTADOS LOCALES -*-
+    const [submitType, setSubmitType] = useState<'save' | 'create_another' | 'continue_editing'>('save')
+
+    // -*- ESTADOS DEL MODAL -*-
+    const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+    const [pendingFormData, setPendingFormData] = useState<PositionFormValues | null>(null);
 
     // -*- CONFIGURACIÓN DEL FORMULARIO -*-
     const form = useForm<PositionFormValues>({
@@ -49,10 +63,9 @@ export default function PositionSettingsPage() {
     })
 
     // -*- HOOKS DE API -*-
-    const { data: positionDataResponse, isLoading: isFetching } = useGetPositionByIdQuery(id)
+    const { data: positionDataResponse, isLoading: isFetching } = useGetPositionByIdQuery(id, { skip: !isEditMode })
     const [postPosition, { isLoading: isCreating }] = usePostPositionMutation()
     const [putPosition, { isLoading: isUpdating }] = usePutPositionMutation()
-    console.log(positionDataResponse)
 
     const isSaving = isCreating || isUpdating
 
@@ -60,42 +73,63 @@ export default function PositionSettingsPage() {
     useEffect(() => {
         if (isEditMode && positionDataResponse) {
             form.reset({
-                name: positionDataResponse?.name || "",
-                code: positionDataResponse?.code || "",
-                description: positionDataResponse?.description || "",
+                name: positionDataResponse.name || "",
+                code: positionDataResponse.code || "",
+                description: positionDataResponse.description || "",
             });
         }
     }, [isEditMode, positionDataResponse, form])
 
-    // -*- MANEJO DEL ENVÍO -*-
-    async function onSubmit(data: PositionFormValues) {
+    // -*- PASO 1: INTERCEPTAMOS EL ENVÍO DEL FORMULARIO -*-
+    function handlePreSubmit(data: PositionFormValues) {
+        setPendingFormData(data);
+        setIsAuthModalOpen(true);
+    }
+
+    // -*- PASO 2: EJECUTAMOS EL GUARDADO DESPUÉS DE LA FIRMA -*-
+    async function handleConfirmAction(authData: AuthFormValues) {
+        if (!pendingFormData) return;
+
+        // 1. Cerramos el modal inmediatamente
+        setIsAuthModalOpen(false);
+
         try {
+            const payloadToSubmit = {
+                ...pendingFormData,
+                audit_change_reason: authData.reason,
+                audit_notes: authData.notes,
+                audit_user: currentUserName,
+            };
+
+            // 2. Ejecutamos la petición a la API
             if (isEditMode) {
-                await putPosition({ id, data }).unwrap()
+                await putPosition({ id, data: payloadToSubmit }).unwrap()
             } else {
-                await postPosition(data).unwrap()
+                await postPosition(payloadToSubmit).unwrap()
             }
 
+            // 3. Mostramos la alerta de éxito
             await showSuccessAlert(
                 '¡Proceso completado!',
                 isEditMode
-                    ? 'El puesto se ha actualizado correctamente.'
-                    : 'El nuevo puesto ha sido registrado exitosamente.'
+                    ? 'Los datos del puesto se han actualizado correctamente.'
+                    : 'El nuevo puesto ha sido registrado en el catálogo.'
             )
 
+            // 4. Redirigimos o limpiamos el formulario según el submitType
             if (submitType === 'save') {
                 navigate("/position-cat/")
-            } else {
-                if (isEditMode) {
-                    navigate("/position-cat/add")
-                } else {
-                    form.reset()
-                }
+            } else if (submitType === 'create_another') {
+                form.reset({
+                    name: "",
+                    code: "",
+                    description: "",
+                })
             }
 
         } catch (error: any) {
-            const errorMessage = error?.data?.message || 'Ocurrió un error al procesar la solicitud.'
-            showErrorAlert('Error', errorMessage)
+            const errorMessage = error?.data?.message || 'Ocurrió un problema al intentar guardar la información.'
+            showErrorAlert('No se pudo guardar', errorMessage)
         }
     }
 
@@ -116,20 +150,21 @@ export default function PositionSettingsPage() {
         >
             <div className="px-4 lg:px-6">
                 <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)}>
+                    <form onSubmit={form.handleSubmit(handlePreSubmit)}>
                         <Card>
                             <CardHeader>
                                 <CardTitle>{isEditMode ? "Modificar Puesto" : "Nuevo Puesto"}</CardTitle>
                                 <CardDescription>Define la información detallada del puesto.</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-6">
-                                <Separator />
+                                <Separator className="mb-8" />
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                                     <FormInput
                                         control={form.control}
                                         name="name"
                                         label="Nombre del puesto"
                                         placeholder="Ej. Desarrollador Frontend"
+                                        className="uppercase"
                                         required
                                     />
                                     <FormInput
@@ -137,56 +172,39 @@ export default function PositionSettingsPage() {
                                         name="code"
                                         label="Código del puesto"
                                         placeholder="Ej. DP-0100"
+                                        className="uppercase"
                                         required
-
                                     />
                                     <FormInput
                                         control={form.control}
                                         name="description"
                                         label="Descripción"
                                         placeholder="Breve descripción de las responsabilidades del puesto"
+                                        className="uppercase"
                                         isTextarea
                                         required
                                     />
                                 </div>
 
-                                {/* BOTONERA DE ACCIONES */}
-                                <div className="flex flex-wrap items-center gap-3 pt-6 border-t mt-8">
-                                    <Button
-                                        type="submit"
-                                        disabled={isSaving}
-                                        onClick={() => setSubmitType('save')}
-                                        className="uppercase px-8 bg-zinc-900 text-white hover:bg-zinc-800"
-                                    >
-                                        {isSaving && submitType === 'save'
-                                            ? (isEditMode ? "ACTUALIZANDO..." : "GUARDANDO...")
-                                            : <><Save className="w-4 h-4 mr-2" /> {isEditMode ? "ACTUALIZAR" : "GUARDAR"}</>
-                                        }
-                                    </Button>
-
-                                    <Button
-                                        type="submit"
-                                        variant="outline"
-                                        disabled={isSaving}
-                                        onClick={() => setSubmitType('create_another')}
-                                        className="uppercase px-6"
-                                    >
-                                        <PlusCircle className="w-4 h-4 mr-2" /> {isEditMode ? "ACTUALIZAR Y CREAR OTRO" : "GUARDAR Y OTRO"}
-                                    </Button>
-
-                                    <Button
-                                        variant="ghost"
-                                        type="button"
-                                        onClick={() => navigate("/position-cat/")}
-                                        className="uppercase px-6 ml-auto"
-                                    >
-                                        CANCELAR
-                                    </Button>
-                                </div>
+                                <FormActionButtons
+                                    isEditMode={isEditMode}
+                                    isSaving={isSaving}
+                                    submitType={submitType}
+                                    setSubmitType={setSubmitType}
+                                    onCancel={() => navigate("/position-cat/")}
+                                />
                             </CardContent>
                         </Card>
                     </form>
                 </Form>
+
+                <SecurityAuthModal
+                    isOpen={isAuthModalOpen}
+                    onClose={() => setIsAuthModalOpen(false)}
+                    onSuccess={handleConfirmAction}
+                    isParentLoading={isSaving}
+                    actionText={isEditMode ? "actualizar la información del puesto" : "agregar un nuevo puesto"}
+                />
             </div>
         </BaseLayout>
     )

@@ -18,11 +18,12 @@ const RolesPage = lazy(() => import('@/pages/catalogue/roles/page'))
 const RolesPageAdd = lazy(() => import('@/pages/catalogue/roles/pageAdd'))
 const PositionPage = lazy(() => import('@/pages/catalogue/positions/page'))
 const PositionPageAdd = lazy(() => import('@/pages/catalogue/positions/pageAdd'))
+const DepartmentPage = lazy(() => import('@/pages/catalogue/departaments/page'))
+const DepartmentPageAdd = lazy(() => import('@/pages/catalogue/departaments/pageAdd'))
 const RosterPage = lazy(() => import('@/pages/catalogue/employee/page'))
 const RosterPageAdd = lazy(() => import('@/pages/catalogue/employee/pageAdd'))
-
-
-
+const AuditTrailPage = lazy(() => import('@/pages/tools/audittrail/page'))
+const PageHome = lazy(() => import('@/pages/tools/home/page'))
 
 
 export interface RouteConfig {
@@ -34,7 +35,7 @@ export interface RouteConfig {
 export const routes: RouteConfig[] = [
   {
     path: "/",
-    element: <Navigate to="/site-monitor" replace />
+    element: <Navigate to="/home" replace />
   },
 
   // -*- RUTAS PÚBLICAS -*-
@@ -69,6 +70,10 @@ export const routes: RouteConfig[] = [
       {
         path: "site-monitor",
         element: <SiteMonitorPage />
+      },
+      {
+        path: "home",
+        element: <PageHome />
       },
     ]
   },
@@ -232,6 +237,36 @@ export const routes: RouteConfig[] = [
         ]
       },
       {
+        path: "department-cat",
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "",
+            element: <DepartmentPage />
+          },
+          {
+            path: "add",
+            element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
+            children: [
+              {
+                path: "",
+                element: <DepartmentPageAdd />
+              }
+            ]
+          },
+          {
+            path: "edit/:id",
+            element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+            children: [
+              {
+                path: "",
+                element: <DepartmentPageAdd />
+              }
+            ]
+          }
+        ]
+      },
+      {
         path: "employee-cat",
         element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
         children: [
@@ -261,8 +296,21 @@ export const routes: RouteConfig[] = [
           }
         ]
       },
+      {
+        path: "audit-trail",
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "",
+            element: <AuditTrailPage />
+          },
+
+        ]
+      },
+
 
 
     ]
   }
+
 ];

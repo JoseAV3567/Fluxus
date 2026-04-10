@@ -77,7 +77,15 @@ class CustomUserAdmin(BaseUserAdmin, ModelAdmin):
     fieldsets = (
         (
             "Información Personal y Avatar",
-            {"fields": ("avatar_preview_large", "avatar", "email", "status")},
+            {
+                "fields": (
+                    "avatar_preview_large",
+                    "avatar",
+                    "email",
+                    "status",
+                    "changed_your_password",
+                )
+            },
         ),
         (
             "Credenciales y Seguridad",
@@ -279,4 +287,3 @@ class NotificationAdmin(ModelAdmin):
     search_fields = ("title",)
     list_filter = ("is_read",)
     list_display_links = ("id", "title", "is_read")
-    

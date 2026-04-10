@@ -4,23 +4,17 @@ from apps.base.models import Status, Country, State, City
 from apps.api.users.models import User
 from apps.api.roster.choice import *
 from django.utils import timezone
+from django.conf import settings
+from django.db.models import Q, F, CheckConstraint
+from django.core.exceptions import ValidationError
+from apps.base.mixins import AuditableModelMixin
 
 
-class Department(models.Model):
+class Department(AuditableModelMixin):
     name = models.CharField(_("Nombre"), max_length=255, db_column="nombre")
     description = models.TextField(
         _("Descripción"), db_column="descripción", blank=True, null=True
     )
-    parent = models.ForeignKey(
-        "self",
-        on_delete=models.PROTECT,
-        null=True,
-        blank=True,
-        related_name="sub_departments",
-        db_column="id_departamento_padre",
-        verbose_name=_("Departamento Padre"),
-    )
-
     class Meta:
         db_table = '"dbo"."FLUXUS_CAT_DEPARTAMENTO"'
         managed = True
@@ -33,7 +27,7 @@ class Department(models.Model):
         return self.name
 
 
-class Position(models.Model):
+class Position(AuditableModelMixin):
     name = models.CharField(_("Nombre"), max_length=255, db_column="nombre")
     description = models.TextField(
         _("Descripción"), db_column="descripción", blank=True, null=True
@@ -50,7 +44,16 @@ class Position(models.Model):
         return self.name
 
 
-class Employee(models.Model):
+class Employee(AuditableModelMixin):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="employee_profile",
+        db_column="id_usuario",
+        verbose_name=_("Usuario de Sistema"),
+    )
     first_name = models.CharField(
         _("Nombres"),
         max_length=255,
@@ -134,18 +137,44 @@ class Employee(models.Model):
         max_length=255,
         db_column="correo",
     )
+    direct_manager = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="subordinates",
+        db_column="id_jefe_directo",
+        verbose_name=_("Jefe Directo"),
+        limit_choices_to={"position__name__istartswith": "JEFE"},
+    )
 
     class Meta:
         db_table = '"dbo"."FLUXUS_CAT_PLANILLA"'
         managed = True
         verbose_name = _("Empleado")
         verbose_name_plural = _("Empleados")
+        constraints = [
+            CheckConstraint(
+                # Cambiamos "check=" por "condition="
+                condition=~Q(id=F("direct_manager")),
+                name="employee_cannot_be_own_manager",
+            )
+        ]
 
     def __str__(self):
-        return f"{self.first_name} {self.father_last_name}"
+        return f"{self.first_name} {self.father_last_name} - {self.position.name}"
+
+    # 3. AGREGA EL MÉTODO CLEAN PARA VALIDACIÓN DE DJANGO
+    def clean(self):
+        super().clean()
+        # Verificamos que el empleado ya exista (tenga ID) y que el ID del jefe sea el mismo que el suyo
+        if self.id and self.direct_manager_id == self.id:
+            raise ValidationError(
+                {"direct_manager": _("Un empleado no puede ser su propio jefe.")}
+            )
 
 
-class MedicalRecord(models.Model):
+class MedicalRecord(AuditableModelMixin):
     employee = models.ForeignKey(
         Employee,
         on_delete=models.CASCADE,
@@ -189,7 +218,7 @@ class MedicalRecord(models.Model):
         return f"Datos Médicos - {self.employee}"
 
 
-class EmergencyContact(models.Model):
+class EmergencyContact(AuditableModelMixin):
     name = models.CharField(_("Nombre"), max_length=255, db_column="nombre")
     relationship = models.CharField(
         _("Parentesco"), choices=RELATIONSHIP_CHOICES, db_column="paretesco"
@@ -230,7 +259,7 @@ class EmergencyContact(models.Model):
         return f"{self.name} ({self.employee})"
 
 
-class EmployeeAddress(models.Model):
+class EmployeeAddress(AuditableModelMixin):
     street = models.CharField(_("Calle"), max_length=255, db_column="calle")
     neighborhood = models.CharField(_("Colonia"), max_length=255, db_column="colonia")
 
@@ -278,7 +307,7 @@ class EmployeeAddress(models.Model):
         return f"{self.street} {self.exterior_number}, {self.city}"
 
 
-class Supervision(models.Model):
+class Supervision(AuditableModelMixin):
     name = models.CharField(_("Nombre"), max_length=255, db_column="nombre")
     supervised = models.ForeignKey(
         Employee,

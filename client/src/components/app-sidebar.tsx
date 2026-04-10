@@ -2,7 +2,7 @@
 
 import * as React from "react"
 // Importamos los nuevos íconos de Lucide
-import { Wrench, Layers, Activity, Users, Tags } from "lucide-react"
+import { ShieldCheck, UserCog, Activity, Users, KeyRound, Contact, Briefcase, ToggleLeft, Home, Settings2, Puzzle, MonitorDot } from "lucide-react"
 import { Link } from "react-router-dom"
 import { useSelector } from "react-redux"
 
@@ -23,18 +23,13 @@ import {
 const data = {
   navGroups: [
     {
-      label: "Complementos",
+      label: "Principal",
       items: [
         {
-          title: "Herramientas",
-          url: "#",
-          icon: Wrench, // Se queda la llave para herramientas
-          items: [
-            {
-              title: "Monitor de site",
-              url: "/site-monitor",
-            },
-          ],
+          title: "Principal",
+          url: "/home", // Cambia esto por la ruta principal de tu dashboard o home
+          icon: Home,
+
         },
       ],
     },
@@ -43,44 +38,65 @@ const data = {
       allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'],
       items: [
         {
-          title: "Catálogos",
+          title: "Usuarios y Accesos",
           url: "#",
-          icon: Layers, // Capas para representar catálogos de datos
+          icon: ShieldCheck, // Un escudo da más la sensación de seguridad/accesos
           items: [
-            {
-              title: "Usuarios",
-              url: "/users-cat",
-              allowedPermissions: ['LECTURA'],
-            },
-            {
-              title: "Estatus",
-              url: "/status-cat",
-              allowedPermissions: ['LECTURA'],
-            },
-            {
-              title: "Permisos",
-              url: "/permissions-cat",
-              allowedPermissions: ['LECTURA'],
-            },
-            {
-              title: "Roles",
-              url: "/roles-cat",
-              allowedPermissions: ['LECTURA'],
-            },
-            {
-              title: "Puestos",
-              url: "/position-cat",
-              allowedPermissions: ['LECTURA'],
-            },
-            {
-              title: "Empleados",
-              url: "/employee-cat",
-              allowedPermissions: ['LECTURA'],
-            },
+            { title: "Usuarios", url: "/users-cat", icon: Users, allowedPermissions: ['LECTURA'] },
+            { title: "Roles", url: "/roles-cat", icon: UserCog, allowedPermissions: ['LECTURA'] },
+            { title: "Permisos", url: "/permissions-cat", icon: KeyRound, allowedPermissions: ['LECTURA'] },
+          ],
+        },
+        {
+          title: "Personal",
+          url: "#",
+          icon: Briefcase, // Un maletín representa mejor el área de RRHH o empleados
+          items: [
+            { title: "Directorio", url: "/employee-cat", icon: Contact, allowedPermissions: ['LECTURA'] },
+            { title: "Puestos", url: "/position-cat", icon: Briefcase, allowedPermissions: ['LECTURA'] },
+            { title: "Departamentos", url: "/department-cat", icon: Briefcase, allowedPermissions: ['LECTURA'] },
+
+          ],
+        },
+        {
+          title: "Configuración General",
+          url: "#",
+          icon: Settings2, // Clásico engrane de ajustes 
+          items: [
+            { title: "Estatus", url: "/status-cat", icon: ToggleLeft, allowedPermissions: ['LECTURA'] },
           ],
         },
       ],
     },
+    {
+      label: "Auditoría y Monitoreo",
+      allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'],
+      items: [
+        {
+          title: "Logs del Sistema",
+          url: "#",
+          icon: Activity,
+          items: [
+            { title: "Audit trail", url: "/audit-trail", icon: Activity, allowedPermissions: ['LECTURA'] },
+          ],
+        },
+      ],
+    },
+    {
+      label: "Complementos",
+      items: [
+        {
+          title: "Herramientas",
+          url: "#",
+          icon: Puzzle,
+          items: [
+            { title: "Monitor de site", url: "/site-monitor", icon: MonitorDot },
+          ],
+        },
+      ],
+    },
+
+
   ],
 }
 
@@ -136,7 +152,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
-              <Link to="/site-monitor">
+              <Link to="/home">
                 <div className="flex aspect-square size-8 items-center justify-center rounded-lg overflow-hidden bg-transparent">
                   <img
                     src={fluxusLogo}
@@ -154,10 +170,13 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarMenu>
       </SidebarHeader>
 
-      <SidebarContent>
+      {/* Aquí quitamos el gap de flexbox predeterminado */}
+      <SidebarContent className="gap-0 space-y-0">
         {filteredNavGroups.map((group) => (
           group.items.length > 0 && (
-            <NavMain key={group.label} label={group.label} items={group.items} />
+            <div key={group.label} className="pb-1"> {/* Puedes cambiar pb-1 por pb-0 si lo quieres aún más pegado */}
+              <NavMain label={group.label} items={group.items} />
+            </div>
           )
         ))}
       </SidebarContent>
