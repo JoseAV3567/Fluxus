@@ -36,12 +36,12 @@ export function ForgotPasswordForm3({
         <CardContent className="grid p-0 md:grid-cols-2">
           <form className="p-6 md:p-8" onSubmit={handleSubmit}>
             <div className="flex flex-col gap-6">
-              
+
               <div className="flex justify-center mb-2">
                 <a href="/" className="flex items-center gap-2 font-medium">
-                  <img 
-                    src={fluxusLogoF} 
-                    alt="Logo Fluxus" 
+                  <img
+                    src={fluxusLogoF}
+                    alt="Logo Fluxus"
                     className="flex size-8 items-center justify-center rounded-md object-contain"
                   />
                   <span className="text-xl">Fluxus</span>

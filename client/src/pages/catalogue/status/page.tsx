@@ -9,7 +9,7 @@ import { columns } from "./components/columns"
 import { DataTableFilters } from "./components/filters"
 import { DataTablePagination } from "../../../components/pagination"
 
-export default function TaskPage() {
+export default function StatusPage() {
   const [filters, setFilters] = useState({
     page: 1,
     page_size: 10,
@@ -20,7 +20,6 @@ export default function TaskPage() {
     refetchOnMountOrArgChange: true,
   })
 
-  console.log(statusData)
 
   return (
     <BaseLayout

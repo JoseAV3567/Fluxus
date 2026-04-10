@@ -19,18 +19,29 @@ const authSlice = createSlice({
     logOut: () => initialState,
     isLogin: (state) => state.isLogin,
     setPhoto: (state, action) => {
-      state.user.photo = action.payload;
+      if (state.user) {
+        state.user.photo = action.payload;
+      }
+    },
+    // 💡 NUEVO: Acción para actualizar la bandera sin recargar la página
+    setMustChangePassword: (state, action) => {
+      if (state.user) {
+        state.user.must_change_password = action.payload;
+      }
     },
   },
 });
 
-export const { setCredentials, logOut, isLogin, setPhoto } = authSlice.actions;
+// 💡 Exportamos la nueva acción
+export const { setCredentials, logOut, isLogin, setPhoto, setMustChangePassword } = authSlice.actions;
 
 export default authSlice.reducer;
 
+// Selectores existentes
 export const selectCurrentUser = (state) => state.auth.user;
-export const selectCurrentRole = (state) => state.auth.user.roles;
+export const selectCurrentRole = (state) => state.auth.user?.roles;
 export const selectCurrentLogin = (state) => state.auth.isLogin;
 export const selectCurrentToken = (state) => state.auth.token;
-export const selectCurrentPhoto = (state) => state.auth.user.photo;
+export const selectCurrentPhoto = (state) => state.auth.user?.photo;
 export const selectCurrentPermissions = (state) => state.auth.user?.permissions;
+export const selectMustChangePassword = (state) => state.auth.user?.must_change_password;

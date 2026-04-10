@@ -2,6 +2,8 @@
 // export * from './aspirants.service'
 export * from "./auth.services";
 export * from "./monitoring.services";
+export * from "./employee.services";
+
 // export * from './countries.service'
 // export * from './degree.service'
 // export * from './fair.service'

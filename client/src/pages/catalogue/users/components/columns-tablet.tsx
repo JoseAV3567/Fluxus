@@ -228,17 +228,6 @@ export const getColumns = ({ navigate, onDeleteUser, onResetPassword, onRestoreH
           {/* 💡 SI TIENE PERMISO DE ESCRITURA, MOSTRAMOS LOS BOTONES */}
           {canEdit && (
             <>
-              {/* BOTÓN EDITAR */}
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 cursor-pointer"
-                onClick={() => navigate(`/users-cat/edit/${user.id}`)}
-              >
-                <Pencil className="size-4" />
-                <span className="sr-only">Edit user</span>
-              </Button>
-
               {/* MENÚ DE CONTRASEÑAS (TRES PUNTITOS) */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -250,13 +239,19 @@ export const getColumns = ({ navigate, onDeleteUser, onResetPassword, onRestoreH
                 <DropdownMenuContent align="end" className="w-56">
 
                   <DropdownMenuSeparator />
-
+                  <DropdownMenuItem
+                    className="cursor-pointer"
+                    onClick={() => navigate(`/users-cat/edit/${user.id}`)}
+                  >
+                    Editar usuario
+                  </DropdownMenuItem>
                   <DropdownMenuItem
                     className="cursor-pointer text-orange-600 font-medium focus:text-orange-700"
                     onClick={() => onResetPassword?.(user.id)}
                   >
-                    Resetear Clave a Default
+                    Resetear contraseña predeterminada
                   </DropdownMenuItem>
+
 
                   <DropdownMenuSeparator />
 
@@ -265,6 +260,7 @@ export const getColumns = ({ navigate, onDeleteUser, onResetPassword, onRestoreH
                       <RotateCcw className="mr-2 size-4" />
                       <span>Restaurar Historial</span>
                     </DropdownMenuSubTrigger>
+
                     <DropdownMenuPortal>
                       <DropdownMenuSubContent className="w-48">
                         {history.length > 0 ? (

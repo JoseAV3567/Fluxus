@@ -14,9 +14,10 @@ from apps.base.models import Status
 from .utils import user_profile_path
 from .mixins import UserBehaviorMixin
 from apps.api.users.choices import *
+from apps.base.mixins import AuditableModelMixin
 
 
-class Permission(models.Model):
+class Permission(AuditableModelMixin):
     name = models.CharField(max_length=255, db_column="nombre")
     status = models.ForeignKey(
         Status,
@@ -33,7 +34,7 @@ class Permission(models.Model):
         return self.name
 
 
-class Role(models.Model):
+class Role(AuditableModelMixin):
     name = models.CharField(_("Name"), max_length=255, db_column="nombre")
     status = models.ForeignKey(
         Status,
@@ -77,9 +78,15 @@ class UserManager(BaseUserManager):
         return self.create_user(username, email, password, **extra_fields)
 
 
-class User(UserBehaviorMixin, AbstractBaseUser, PermissionsMixin):
+class User(AuditableModelMixin, UserBehaviorMixin, AbstractBaseUser, PermissionsMixin):
     username = models.CharField(max_length=255, unique=True, db_column="nombre")
     email = models.EmailField(max_length=255, unique=True, db_column="email")
+
+    changed_your_password = models.BooleanField(
+        default=False,
+        db_column="cambio_pass",
+        verbose_name="Cambio su contraseña",
+    )
 
     avatar = models.ImageField(
         upload_to=user_profile_path,
@@ -137,7 +144,7 @@ class User(UserBehaviorMixin, AbstractBaseUser, PermissionsMixin):
             PasswordHistoryModel.objects.create(user=self, password=self.password)
 
 
-class PasswordHistory(models.Model):
+class PasswordHistory(AuditableModelMixin):
     user = models.ForeignKey(
         User,
         on_delete=models.CASCADE,
@@ -156,7 +163,7 @@ class PasswordHistory(models.Model):
         return f"History for {self.user.username} at {self.date_created}"
 
 
-class Notification(models.Model):
+class Notification(AuditableModelMixin):
     type_notification = models.CharField(
         max_length=255,
         db_column="tipo_notificacion",

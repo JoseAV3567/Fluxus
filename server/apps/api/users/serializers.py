@@ -3,10 +3,11 @@ from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from django.utils import timezone
 from apps.api.users.models import *
+from apps.base.mixins import AuditableSerializerMixin
 
 
 # -*- Serializador para la gestión detallada de permisos -*-
-class PermissionSerializer(serializers.ModelSerializer):
+class PermissionSerializer(AuditableSerializerMixin, serializers.ModelSerializer):
     status_name = serializers.CharField(source="status.name", read_only=True)
 
     class Meta:
@@ -28,12 +29,8 @@ class PermissionSelectSerializer(serializers.ModelSerializer):
 
 
 # -*- Serializador base para creación y actualización de usuarios -*-
-class UserDefaultSerializer(serializers.ModelSerializer):
+class UserDefaultSerializer(AuditableSerializerMixin, serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, required=False)
-
-    class Meta:
-        model = User
-        fields = "__all__"
 
     def create(self, validated_data):
         # Extrae y hashea la contraseña antes de persistir
@@ -79,6 +76,10 @@ class UserDefaultSerializer(serializers.ModelSerializer):
             "roles": [{"label": r.name, "value": r.pk} for r in instance.roles.all()],
         }
 
+    class Meta:
+        model = User
+        fields = "__all__"
+
 
 # -*- Serializador para selectores de roles -*-
 class RoleSelectSerializer(serializers.ModelSerializer):
@@ -94,7 +95,7 @@ class RoleSelectSerializer(serializers.ModelSerializer):
 
 
 # -*- Serializador detallado de roles con sus permisos asociados -*-
-class RoleSerializer(serializers.ModelSerializer):
+class RoleSerializer(AuditableSerializerMixin, serializers.ModelSerializer):
     status_name = serializers.CharField(source="status.name", read_only=True)
 
     # Campo para LECTURA (devuelve el objeto completo)
@@ -119,6 +120,10 @@ class RoleSerializer(serializers.ModelSerializer):
             "status_name",
             "permissions",
             "permissions_detail",
+            "audit_cid",
+            "audit_change_reason",
+            "audit_notes",
+            "audit_user",
         )
 
 
