@@ -7,10 +7,10 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
-import { 
-  useRequestUnlockCodeMutation, 
-  useVerifyUnlockCodeMutation 
-} from "@/services/users.services" 
+import {
+  useRequestUnlockCodeMutation,
+  useVerifyUnlockCodeMutation
+} from "@/services/users.services"
 
 import fluxusLogo from "@/assets/fluxus_logo.jpg"
 import fluxusLogoF from "@/assets/fluxus_logo_f.png"
@@ -20,10 +20,10 @@ export function VerifyUnlockCodeForm({
   ...props
 }: React.ComponentProps<"div">) {
   const [email, setEmail] = useState("")
-  
+
   const [otp, setOtp] = useState(["", "", "", "", "", ""])
   const inputRefs = useRef<(HTMLInputElement | null)>([])
-  
+
   const [isCodeSent, setIsCodeSent] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
   const [validationError, setValidationError] = useState("")
@@ -34,7 +34,7 @@ export function VerifyUnlockCodeForm({
   // --- LÓGICA DE NUESTRAS CASILLAS ---
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>, index: number) => {
     const value = e.target.value
-    if (/[^0-9]/.test(value)) return 
+    if (/[^0-9]/.test(value)) return
 
     const newOtp = [...otp]
     newOtp[index] = value.substring(value.length - 1)
@@ -90,12 +90,12 @@ export function VerifyUnlockCodeForm({
 
     // PASO 2: Verificar el código
     const codigoCompleto = otp.join("")
-    
+
     if (codigoCompleto.length !== 6) {
       setValidationError("Debes completar los 6 dígitos del código.")
       return
     }
-    
+
     try {
       await verifyUnlock({ email, codigo: codigoCompleto }).unwrap()
       setIsSuccess(true)
@@ -118,9 +118,9 @@ export function VerifyUnlockCodeForm({
 
               <div className="flex justify-center mb-2">
                 <a href="/" className="flex items-center gap-2 font-medium">
-                  <img 
-                    src={fluxusLogoF} 
-                    alt="Logo Fluxus" 
+                  <img
+                    src={fluxusLogoF}
+                    alt="Logo Fluxus"
                     className="flex size-8 items-center justify-center rounded-md object-contain"
                   />
                   <span className="text-xl">Fluxus</span>
@@ -130,7 +130,7 @@ export function VerifyUnlockCodeForm({
               <div className="flex flex-col items-center text-center">
                 <h1 className="text-2xl font-bold">Desbloquear cuenta</h1>
                 <p className="text-muted-foreground text-balance mt-1 text-sm">
-                  {!isCodeSent 
+                  {!isCodeSent
                     ? "Ingresa tu correo registrado para enviarte un código de desbloqueo."
                     : "Ingresa el código de 6 dígitos que enviamos a tu bandeja de entrada."}
                 </p>
@@ -197,11 +197,11 @@ export function VerifyUnlockCodeForm({
                     className="w-full cursor-pointer mt-2"
                     disabled={isLoading}
                   >
-                    {!isCodeSent 
-                      ? (isRequesting ? "Enviando..." : "Enviar Código") 
+                    {!isCodeSent
+                      ? (isRequesting ? "Enviando..." : "Enviar Código")
                       : (isVerifying ? "Verificando..." : "Desbloquear Cuenta")}
                   </Button>
-                  
+
                   {isCodeSent && !isSuccess && (
                     <button
                       type="button"

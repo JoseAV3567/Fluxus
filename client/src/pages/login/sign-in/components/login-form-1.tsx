@@ -59,7 +59,7 @@ export function LoginForm1({
           },
         })
       )
-      navigate("/site-monitor")
+      navigate("/home")
     } catch (error: any) {
       const errorMessage = error?.data?.error || "Error de conexión. Por favor, intenta más tarde.";
       form.setError("root", {
@@ -160,7 +160,7 @@ export function LoginForm1({
                       {form.formState.errors.root.message}
                     </p>
                     {/* 💡 Si el error menciona que está bloqueada o suspendida, resaltamos el link */}
-                   
+
                   </div>
                 )}
 

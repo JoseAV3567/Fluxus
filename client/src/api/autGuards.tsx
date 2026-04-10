@@ -4,7 +4,7 @@ import { selectCurrentLogin, selectCurrentUser } from "@/app/states/auth";
 
 interface ProtectedRouteProps {
   allowedRoles?: string[];
-  allowedPermissions?: string[]; // Nueva prop para permisos
+  allowedPermissions?: string[];
 }
 
 export function ProtectedRoute({ allowedRoles, allowedPermissions }: ProtectedRouteProps) {
@@ -27,7 +27,8 @@ export function ProtectedRoute({ allowedRoles, allowedPermissions }: ProtectedRo
     );
 
     if (!hasRole) {
-      return <Navigate to="/site-monitor" replace />;
+      // Redirigimos al HOME si no tiene el rol
+      return <Navigate to="/home" replace />;
     }
   }
 
@@ -38,8 +39,8 @@ export function ProtectedRoute({ allowedRoles, allowedPermissions }: ProtectedRo
     );
 
     if (!hasPermission) {
-      // Si no tiene el permiso requerido, redirigir a una ruta base segura
-      return <Navigate to="/site-monitor" replace />;
+      // Redirigimos al HOME si no tiene el permiso
+      return <Navigate to="/home" replace />;
     }
   }
 
@@ -50,7 +51,8 @@ export function PublicRoute() {
   const isLogin = useSelector(selectCurrentLogin);
 
   if (isLogin) {
-    return <Navigate to="/site-monitor" replace />;
+    // Si ya está logueado y trata de ir al login, lo mandamos al HOME
+    return <Navigate to="/home" replace />;
   }
 
   return <Outlet />;

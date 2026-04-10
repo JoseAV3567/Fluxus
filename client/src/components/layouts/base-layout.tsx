@@ -7,10 +7,10 @@ import { SiteFooter } from "@/components/site-footer"
 import { ThemeCustomizer, ThemeCustomizerTrigger } from "@/components/theme-customizer"
 import { UpgradeToProButton } from "@/components/upgrade-to-pro-button"
 import { useSidebarConfig } from "@/hooks/use-sidebar-config"
-import {
-  SidebarInset,
-  SidebarProvider,
-} from "@/components/ui/sidebar"
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
+
+// 💡 Importamos el modal
+import { ChangePasswordModal } from "@/components/modals/change-password" // Ajusta la ruta a tu proyecto
 
 interface BaseLayoutProps {
   children: React.ReactNode
@@ -18,7 +18,7 @@ interface BaseLayoutProps {
   description?: string
 }
 
-export function   BaseLayout({ children, title, description }: BaseLayoutProps) {
+export function BaseLayout({ children, title, description }: BaseLayoutProps) {
   const [themeCustomizerOpen, setThemeCustomizerOpen] = React.useState(false)
   const { config } = useSidebarConfig()
 
@@ -27,7 +27,7 @@ export function   BaseLayout({ children, title, description }: BaseLayoutProps) 
       style={
         {
           "--sidebar-width": "16rem",
-          "--sidebar-width-icon": "3rem", 
+          "--sidebar-width-icon": "3rem",
           "--header-height": "calc(var(--spacing) * 14)",
         } as React.CSSProperties
       }
@@ -35,10 +35,10 @@ export function   BaseLayout({ children, title, description }: BaseLayoutProps) 
     >
       {config.side === "left" ? (
         <>
-          <AppSidebar 
-            variant={config.variant} 
-            collapsible={config.collapsible} 
-            side={config.side} 
+          <AppSidebar
+            variant={config.variant}
+            collapsible={config.collapsible}
+            side={config.side}
           />
           <SidebarInset>
             <SiteHeader />
@@ -85,19 +85,22 @@ export function   BaseLayout({ children, title, description }: BaseLayoutProps) 
             </div>
             <SiteFooter />
           </SidebarInset>
-          <AppSidebar 
-            variant={config.variant} 
-            collapsible={config.collapsible} 
-            side={config.side} 
+          <AppSidebar
+            variant={config.variant}
+            collapsible={config.collapsible}
+            side={config.side}
           />
         </>
       )}
-      
+
+      {/* 💡 El modal se coloca aquí, justo antes de cerrar el Provider, para que siempre escuche a Redux */}
+      <ChangePasswordModal />
+
       {/* Theme Customizer */}
       <ThemeCustomizerTrigger onClick={() => setThemeCustomizerOpen(true)} />
-      <ThemeCustomizer 
-        open={themeCustomizerOpen} 
-        onOpenChange={setThemeCustomizerOpen} 
+      <ThemeCustomizer
+        open={themeCustomizerOpen}
+        onOpenChange={setThemeCustomizerOpen}
       />
       <UpgradeToProButton />
     </SidebarProvider>

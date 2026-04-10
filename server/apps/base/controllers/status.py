@@ -6,11 +6,13 @@ from rest_framework.decorators import action
 from apps.base.viewsets import GenericViewSet
 from apps.base.models import Status
 from apps.base.serializers import *
+from apps.base.filters import *
 
 
 @extend_schema(tags=["Status"])
 class StatusController(GenericViewSet):
     model = Status
+    filterset_class = StatusFilter
     search_fields = ["id", "name", "description"]
     serializers = {"default": StatusSerializer, "select": StatusSelectSerializer}
 
@@ -58,22 +60,10 @@ class StatusController(GenericViewSet):
             status=400,
         )
 
-    def destroy(self, request, pk=None):
-        data = self.get_object(pk)
-        try:
-            data.delete()
-            return Response({"message": "Registro eliminado correctamente"})
-        except Exception:
-            return Response(
-                {
-                    "error": "No se puede eliminar el registro porque está siendo utilizado en algún lado"
-                },
-                status=400,
-            )
-
     def partial_update(self, request, pk):
         data = self.get_object(pk)
-
+        print(data)
+        print("data:", request.data)
         serializer = self.get_serializer(data, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()

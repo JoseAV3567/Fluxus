@@ -110,7 +110,7 @@ def generate_temperature_report_file(start_date_param, end_date_param):
     os.close(file_descriptor)
 
     # -*- Llamada a la función del Excel -*-
-    print(final_results)
+
     generate_report_excel(
         ruta_destino=temp_output_path,
         ruta_plantilla=template_path,

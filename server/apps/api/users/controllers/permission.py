@@ -25,7 +25,7 @@ class PermissionController(GenericViewSet):
 
     def list(self, request, *args, **kwargs):
         # -*- Retorna el listado de permisos paginado y filtrado -*-
-        queryset = self.filter_queryset(self.get_queryset())
+        queryset = self.filter_queryset(self.get_queryset()).order_by('-id')
         page = self.paginate_queryset(queryset)
 
         serializer = self.get_serializer(page, many=True)

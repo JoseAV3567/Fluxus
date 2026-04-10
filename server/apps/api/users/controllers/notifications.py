@@ -43,7 +43,7 @@ class NotificationController(GenericViewSet):
 
     def create(self, request):
         # -*- Crea un nuevo rol validando los datos de entrada -*-
-        print(request.data)
+
         serializer = self.get_serializer(data=request.data)
         if serializer.is_valid():
             serializer.save()
@@ -75,7 +75,6 @@ class NotificationController(GenericViewSet):
     @action(detail=False, methods=["get"], url_path="by-id/(?P<user_id>\d+)")
     def select(self, request, user_id=None):
         # -*- Endpoint para cargar selectores con roles en estado activo -*-
-        print(user_id)
         queryset = self.filter_queryset(Notification.objects.filter(user__pk=user_id))
         serializer = self.get_serializer(queryset, many=True)
 

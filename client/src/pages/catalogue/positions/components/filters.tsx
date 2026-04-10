@@ -7,26 +7,25 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useNavigate } from "react-router-dom"
-import { DataTableFacetedFilter } from "@/components/data-table-faceted-filter"
-import { useGetStatusSelectQuery } from "@/services/base.services"
 
 export interface DataTableFiltersProps<TData> {
   table: TanStackTable<TData>
   onAddRecord?: (data: any) => void
-  // 3. Actualizamos la interfaz
-  setFilter: React.Dispatch<React.SetStateAction<{ page: number; page_size: number; search: string; status__name: string }>>
+  // Eliminamos status__name de la interfaz
+  setFilter: React.Dispatch<React.SetStateAction<{ page: number; page_size: number; search: string }>>
   currentSearch: string
 }
 
 export function DataTableFilters<TData>({ table, onAddRecord, setFilter, currentSearch }: DataTableFiltersProps<TData>) {
   const navigate = useNavigate()
 
-  const isFiltered = currentSearch.length > 0 || (table.getColumn("status_name")?.getFilterValue() as string[])?.length > 0
+  // Ahora solo depende de si hay texto en la búsqueda
+  const isFiltered = currentSearch.length > 0
 
   const handleSearchChange = (value: string) => {
     setFilter(prev => ({
       ...prev,
-      search: value,
+      search: value.toUpperCase(), // Forzamos mayúsculas en el estado
       page: 1
     }))
   }
@@ -35,15 +34,9 @@ export function DataTableFilters<TData>({ table, onAddRecord, setFilter, current
     setFilter(prev => ({
       ...prev,
       search: "",
-      status__name: "", // 4. Limpiamos la variable correcta
       page: 1
     }))
-    table.getColumn("status_name")?.setFilterValue(undefined)
   }
-
-  const { data: status_data } = useGetStatusSelectQuery({
-    refetchOnMountOrArgChange: true,
-  })
 
   return (
     <div className="flex items-center justify-between">
@@ -51,20 +44,12 @@ export function DataTableFilters<TData>({ table, onAddRecord, setFilter, current
         <div className="relative">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Buscar usuarios..."
+            placeholder="Buscar..."
             value={currentSearch}
             onChange={(event) => handleSearchChange(event.target.value)}
-            className="pl-9 h-8 w-[150px] lg:w-[250px]"
+            className="pl-9 h-8 w-[150px] lg:w-[250px]" 
           />
         </div>
-
-        <DataTableFacetedFilter
-          column={table.getColumn("status_name")}
-          title="Estatus"
-          options={status_data || []}
-          setFilter={setFilter}
-          filterKey="status__name" 
-        />
 
         {isFiltered && (
           <Button variant="ghost" onClick={handleClearFilters} className="h-8 px-2 lg:px-3 cursor-pointer">
@@ -82,15 +67,22 @@ export function DataTableFilters<TData>({ table, onAddRecord, setFilter, current
         <DropdownMenuContent align="end" className="w-[150px]">
           <DropdownMenuLabel>Alternar columnas</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          {table.getAllColumns().filter((column) => typeof column.accessorFn !== "undefined" && column.getCanHide()).map((column) => (
-            <DropdownMenuCheckboxItem key={column.id} className="capitalize cursor-pointer" checked={column.getIsVisible()} onCheckedChange={(value) => column.toggleVisibility(!!value)}>
-              {column.id}
-            </DropdownMenuCheckboxItem>
-          ))}
+          {table.getAllColumns()
+            .filter((column) => typeof column.accessorFn !== "undefined" && column.getCanHide())
+            .map((column) => (
+              <DropdownMenuCheckboxItem
+                key={column.id}
+                className="uppercase cursor-pointer"
+                checked={column.getIsVisible()}
+                onCheckedChange={(value) => column.toggleVisibility(!!value)}
+              >
+                {column.id}
+              </DropdownMenuCheckboxItem>
+            ))}
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <Button variant="default" size="sm" className="cursor-pointer" onClick={() => navigate("/permissions-cat/add")}>
+      <Button variant="default" size="sm" className="cursor-pointer" onClick={() => navigate("/position-cat/add")}>
         <Plus className="w-4 h-4 mr-2" /> Agregar
       </Button>
     </div>

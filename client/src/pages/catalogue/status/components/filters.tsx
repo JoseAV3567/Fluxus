@@ -44,7 +44,7 @@ export function DataTableFilters<TData>({ table, onAddRecord, setFilter, current
         <div className="relative">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Buscar usuarios..."
+            placeholder="Buscar..."
             value={currentSearch}
             onChange={(event) => handleSearchChange(event.target.value)}
             className="pl-9 h-8 w-[150px] lg:w-[250px]"

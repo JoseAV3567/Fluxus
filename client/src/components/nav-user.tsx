@@ -1,20 +1,26 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import {
   EllipsisVertical,
   LogOut,
   Bell,
   CircleUser,
+  Camera,
+  Loader2
 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { useDispatch, useSelector } from "react-redux"
-import { logOut, selectCurrentUser } from "@/app/states/auth"
+import { logOut, selectCurrentUser, selectCurrentRole } from "@/app/states/auth"
 
 import {
   useGetNotificationByUserQuery,
   usePutNotificationMutation
 } from "@/services/notification.services"
+
+// Importamos el servicio para actualizar el usuario y las alertas
+import { usePutUserMutation } from '@/services/users.services'
+import { showSuccessAlert, showErrorAlert } from "@/components/ui/alerts"
 
 import {
   DropdownMenu,
@@ -75,21 +81,26 @@ export function NavUser({
   const navigate = useNavigate()
 
   const currentUser = useSelector(selectCurrentUser)
+  const currentRole = useSelector(selectCurrentRole)
 
-  // 1. Traemos la data cruda del backend (Recuperé el pollingInterval)
+  // Estados para el cambio de foto
+  const fileInputRef = useRef<HTMLInputElement>(null)
+  const [localAvatar, setLocalAvatar] = useState<string | null>(null)
+  const [updateUser, { isLoading: isUpdatingAvatar }] = usePutUserMutation()
+
+  // 1. Traemos la data cruda del backend
   const { data: fetchedNotifications = [] } = useGetNotificationByUserQuery(
     { id: currentUser?.id },
-    { 
-      skip: !currentUser?.id, 
+    {
+      skip: !currentUser?.id,
       refetchOnFocus: true,
-      pollingInterval: 10000 // Para que se actualice solo cada 10 seg
+      pollingInterval: 10000
     }
   )
 
   const [notifications, setNotifications] = useState<any[]>([])
 
   useEffect(() => {
-    // Aquí puedes dejarlo sin la condición del length para que si se vacían, también actualice la UI
     setNotifications(fetchedNotifications)
   }, [fetchedNotifications])
 
@@ -100,14 +111,40 @@ export function NavUser({
     navigate("/login")
   }
 
-  const AvatarImage = () => {
-    const photo = defaultUserProp.avatar || currentUser?.photo;
+  // --- LÓGICA PARA CAMBIAR AVATAR ---
+  const handleAvatarChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    if (!file || !currentUser?.id) return
+
+    // 1. Mostrar previsualización instantánea
+    const reader = new FileReader()
+    reader.onload = (e) => setLocalAvatar(e.target?.result as string)
+    reader.readAsDataURL(file)
+
+    // 2. Preparar FormData y enviar al backend
+    const formData = new FormData()
+    formData.append('avatar', file)
+
+    try {
+      await updateUser({ id: currentUser.id, data: formData }).unwrap()
+      showSuccessAlert('¡Foto actualizada!', 'Tu foto de perfil se ha guardado correctamente.')
+    } catch (error: any) {
+      const errorMessage = error?.data?.message || 'No se pudo actualizar la foto.'
+      showErrorAlert('Error', errorMessage)
+      setLocalAvatar(null) // Revertir si falla
+    }
+  }
+
+  // --- Avatar dinámico ---
+  const AvatarImageComponent = () => {
+    // Prioridad: 1. Foto recién subida, 2. Foto del prop, 3. Foto de Redux
+    const photo = localAvatar || defaultUserProp.avatar || currentUser?.photo;
     if (photo) {
       return (
         <img
           src={photo}
           alt={defaultUserProp.name}
-          className="h-full w-full object-cover rounded-lg"
+          className="h-full w-full object-cover"
         />
       )
     }
@@ -117,7 +154,6 @@ export function NavUser({
   const unreadCount = notifications.filter((n: any) => !n.is_read).length
 
   // --- LÓGICA PARA EL PARPADEO ---
-  // Revisa si alguna notificación no leída es URGENTE o IMPORTANTE
   const hasUrgentOrImportant = notifications.some(
     (n: any) => !n.is_read && (n.type_notification?.toUpperCase() === "URGENTE" || n.type_notification?.toUpperCase() === "IMPORTANTE")
   )
@@ -137,6 +173,12 @@ export function NavUser({
     }
   }
 
+  const formattedRole = currentRole
+    ? Array.isArray(currentRole)
+      ? currentRole.join(", ")
+      : String(currentRole)
+    : null;
+
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -148,7 +190,7 @@ export function NavUser({
             >
               <div className="relative">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted overflow-hidden">
-                  <AvatarImage />
+                  <AvatarImageComponent />
                 </div>
                 {unreadCount > 0 && (
                   <span className={`absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white border-2 border-background z-10 ${hasUrgentOrImportant ? 'animate-pulse' : ''}`}>
@@ -166,36 +208,63 @@ export function NavUser({
               <EllipsisVertical className="ml-auto size-4" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
+
           <DropdownMenuContent
-            className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
+            className="w-(--radix-dropdown-menu-trigger-width) min-w-80 rounded-xl p-2"
             side={isMobile ? "bottom" : "right"}
             align="end"
             sideOffset={4}
           >
             <DropdownMenuLabel className="p-0 font-normal">
-              <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted overflow-hidden">
-                  <AvatarImage />
+              <div className="flex items-center gap-4 px-3 py-3 text-left text-sm">
+
+                {/* --- CONTENEDOR INTERACTIVO PARA LA FOTO --- */}
+                <div
+                  className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-muted overflow-hidden shadow-sm border border-border/80 group cursor-pointer hover:border-primary/50 transition-all"
+                  onClick={() => !isUpdatingAvatar && fileInputRef.current?.click()}
+                  title="Cambiar foto de perfil"
+                >
+                  <AvatarImageComponent />
+
+                  {/* Overlay oscuro al pasar el cursor (o spinner si está cargando) */}
+                  <div className={`absolute inset-0 bg-black/50 flex flex-col items-center justify-center transition-opacity ${isUpdatingAvatar ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
+                    {isUpdatingAvatar ? (
+                      <Loader2 className="h-5 w-5 text-white animate-spin" />
+                    ) : (
+                      <Camera className="h-5 w-5 text-white" />
+                    )}
+                  </div>
                 </div>
 
+                {/* Input file oculto */}
+                <input
+                  type="file"
+                  accept="image/*"
+                  ref={fileInputRef}
+                  onChange={handleAvatarChange}
+                  className="hidden"
+                />
+
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-medium">{defaultUserProp.name}</span>
-                  <span className="text-muted-foreground truncate text-xs">
+                  <span className="font-semibold text-[16px] uppercase tracking-wide text-foreground">
+                    {defaultUserProp.name}
+                  </span>
+                  <span className="text-muted-foreground break-all whitespace-normal text-[11px] mb-1.5 mt-0.5">
                     {defaultUserProp.email}
                   </span>
+                  {formattedRole && (
+                    <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-primary/10 text-primary w-fit">
+                      {formattedRole}
+                    </span>
+                  )}
                 </div>
               </div>
             </DropdownMenuLabel>
-            <DropdownMenuSeparator />
+            <DropdownMenuSeparator className="my-2" />
             <DropdownMenuGroup>
 
-              <DropdownMenuItem className="cursor-pointer">
-                <CircleUser className="mr-2 size-4" />
-                Información personal
-              </DropdownMenuItem>
-
               <DropdownMenuSub onOpenChange={handleOpenNotifications}>
-                <DropdownMenuSubTrigger className="cursor-pointer">
+                <DropdownMenuSubTrigger className="cursor-pointer py-2">
                   <div className="relative mr-2">
                     <Bell className="size-4" />
                     {unreadCount > 0 && (
@@ -226,8 +295,6 @@ export function NavUser({
                           const styleClass = CATEGORY_STYLES[catKey as keyof typeof CATEGORY_STYLES] || CATEGORY_STYLES.NORMAL;
 
                           const isUnread = !noti.is_read;
-                          
-                          // Verifica si esta notificación en particular debe parpadear (no leída + urgente/importante)
                           const isBlinkingCategory = isUnread && (catKey === "URGENTE" || catKey === "IMPORTANTE");
 
                           return (
@@ -243,7 +310,6 @@ export function NavUser({
                                     {noti.title}
                                   </span>
 
-                                  {/* Aquí le pasamos el animate-pulse a la etiqueta interna */}
                                   <span className={`text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-sm shrink-0 ${styleClass} ${isBlinkingCategory ? 'animate-pulse' : ''}`}>
                                     {noti.type_notification}
                                   </span>
@@ -267,9 +333,9 @@ export function NavUser({
               </DropdownMenuSub>
 
             </DropdownMenuGroup>
-            <DropdownMenuSeparator />
+            <DropdownMenuSeparator className="my-2" />
 
-            <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-600 focus:text-red-600">
+            <DropdownMenuItem onClick={handleLogout} className="cursor-pointer py-2 text-red-600 focus:text-red-600">
               <LogOut className="mr-2 size-4" />
               Cerrar Sesión
             </DropdownMenuItem>
