@@ -153,7 +153,7 @@ export default function RoleSettingsPage() {
             }
 
         } catch (error: any) {
-            const errorMessage = error?.data?.message || 'Error al procesar la solicitud.'
+            const errorMessage = error?.data?.error || 'No se pudo guardar la información.'
             showErrorAlert('Error', errorMessage)
         }
     }

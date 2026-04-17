@@ -22,8 +22,6 @@ class Department(AuditableModelMixin):
         verbose_name_plural = _("Departamentos")
 
     def __str__(self):
-        if self.parent:
-            return f"{self.name} (Subdepartamento de {self.parent.name})"
         return self.name
 
 

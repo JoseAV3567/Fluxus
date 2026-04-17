@@ -18,7 +18,7 @@ from apps.base.mixins import AuditableModelMixin
 
 
 class Permission(AuditableModelMixin):
-    name = models.CharField(max_length=255, db_column="nombre")
+    name = models.CharField(max_length=255, db_column="nombre", unique=True)
     status = models.ForeignKey(
         Status,
         on_delete=models.PROTECT,
@@ -35,7 +35,7 @@ class Permission(AuditableModelMixin):
 
 
 class Role(AuditableModelMixin):
-    name = models.CharField(_("Name"), max_length=255, db_column="nombre")
+    name = models.CharField(_("Name"), max_length=255, db_column="nombre", unique=True)
     status = models.ForeignKey(
         Status,
         on_delete=models.PROTECT,

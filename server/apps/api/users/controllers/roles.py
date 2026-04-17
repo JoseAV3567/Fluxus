@@ -50,9 +50,10 @@ class RoleController(GenericViewSet):
                 {"message": "Registro creado correctamente", **serializer.data},
                 status=201,
             )
-
+        primer_campo = next(iter(serializer.errors))
+        primer_error = serializer.errors[primer_campo][0]
         return Response(
-            {"error": "Error al crear el registro", "errors": serializer.errors},
+            {"error": primer_error},
             status=400,
         )
 

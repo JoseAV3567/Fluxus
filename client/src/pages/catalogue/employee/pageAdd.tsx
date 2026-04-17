@@ -18,10 +18,10 @@ import { FormActionButtons } from "@/components/form-action-buttons"
 import { selectCurrentUser } from "@/app/states/auth"
 
 // -*- COMPONENTES HIJOS (TABS) -*-
-import { GeneralTab } from "@/pages/catalogue/employee/components/GeneralTab"
-import { MedicalTab } from "@/pages/catalogue/employee/components/MedicalTab"
-import { EmergencyTab } from "@/pages/catalogue/employee/components/EmergencyTab"
-import { AddressesTab } from "@/pages/catalogue/employee/components/AddressesTab"
+import { GeneralTab } from "@/pages/catalogue/employee/components/generalTab"
+import { MedicalTab } from "@/pages/catalogue/employee/components/medicalTab"
+import { EmergencyTab } from "@/pages/catalogue/employee/components/emergencyTab"
+import { AddressesTab } from "@/pages/catalogue/employee/components/addressesTab"
 
 // -*- ENDPOINTS Y SERVICIOS -*-
 import {
@@ -195,7 +195,8 @@ export default function EmployeeSettingsPage() {
             } else {
                 await postEmployee(payload).unwrap()
             }
-
+,   
+Z<
             await showSuccessAlert(
                 '¡Proceso completado!',
                 isEditMode ? 'Empleado actualizado correctamente.' : 'Empleado registrado en el catálogo.'

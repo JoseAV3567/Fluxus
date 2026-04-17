@@ -65,6 +65,7 @@ class UserController(GenericViewSet):
     def create(self, request):
         # -*- Registro de nuevo usuario con validación de datos -*-
         serializer = self.get_serializer(data=request.data)
+
         if serializer.is_valid():
             serializer.save()
             return Response(
@@ -72,8 +73,11 @@ class UserController(GenericViewSet):
                 status=201,
             )
 
+        primer_campo = next(iter(serializer.errors))
+        primer_error = serializer.errors[primer_campo][0]
+
         return Response(
-            {"error": "Error al crear el registro", "errors": serializer.errors},
+            {"error": primer_error},
             status=400,
         )
 
@@ -84,12 +88,10 @@ class UserController(GenericViewSet):
         if serializer.is_valid():
             serializer.save()
             return Response({"message": "Registro actualizado correctamente"})
-
+        primer_campo = next(iter(serializer.errors))
+        primer_error = serializer.errors[primer_campo][0]
         return Response(
-            {
-                "error": "Error al actualizar el Registro",
-                "errors": serializer.errors,
-            },
+            {"error": primer_error},
             status=400,
         )
 
