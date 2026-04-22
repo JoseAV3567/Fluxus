@@ -86,7 +86,7 @@ LOCAL_APPS = [
     "apps.api.monitoring",
     "apps.api.audittrail",
     "apps.api.sample_reception",
-
+    "apps.api.client",
 ]
 
 
