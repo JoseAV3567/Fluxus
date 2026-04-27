@@ -179,7 +179,8 @@ export default function UserSettingsPage() {
         }
       }
     } catch (error: any) {
-      const errorMessage = error?.data?.message || 'No se pudo guardar la información.'
+      const errorMessage = error?.data?.error || 'No se pudo guardar la información.'
+      console.log(error)
       showErrorAlert('¡Ups! Algo falló', errorMessage)
     }
   }
@@ -246,7 +247,7 @@ export default function UserSettingsPage() {
                   <FormInput control={form.control} name="password" label="Contraseña" type="password" />
                   <FormInput control={form.control} name="confirmPassword" label="Confirmar" type="password" />
                   <FormInput control={form.control} name="roles" label="Roles" options={rolesData} multiple />
-                  <FormInput control={form.control} name="status" label="Status" options={statusData} />
+                  <FormInput control={form.control} name="status" label="Estatus" options={statusData} />
 
                   <FormField
                     control={form.control}
@@ -304,7 +305,7 @@ export default function UserSettingsPage() {
           onSuccess={handleConfirmAction}
           isParentLoading={isSaving}
           actionText={isEditMode ? "actualizar el perfil de usuario" : "registrar un nuevo usuario"}
-          reasonOptions={USER_REASON_OPTIONS} 
+          reasonOptions={USER_REASON_OPTIONS}
         />
       </div>
     </BaseLayout>

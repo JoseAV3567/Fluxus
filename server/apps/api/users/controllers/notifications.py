@@ -72,7 +72,7 @@ class NotificationController(GenericViewSet):
             status=400,
         )
 
-    @action(detail=False, methods=["get"], url_path="by-id/(?P<user_id>\d+)")
+    @action(detail=False, methods=["get"], url_path=r"by-id/(?P<user_id>\d+)")
     def select(self, request, user_id=None):
         # -*- Endpoint para cargar selectores con roles en estado activo -*-
         queryset = self.filter_queryset(Notification.objects.filter(user__pk=user_id))
