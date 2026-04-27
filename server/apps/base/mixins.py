@@ -4,6 +4,7 @@ from auditlog.models import LogEntry
 from rest_framework import serializers
 from decimal import Decimal
 import datetime
+from django.core.files.base import File
 
 
 def get_formatted_changes(instance):
@@ -132,6 +133,9 @@ class AuditableSerializerMixin(serializers.Serializer):
             return data.isoformat()
         elif isinstance(data, Decimal):
             return float(data)
+        elif isinstance(data, File):
+            # AQUI ESTÁ LA MAGIA: Si es un archivo, guardamos solo su nombre
+            return data.name if data.name else "archivo_sin_nombre"
         else:
             return data
 

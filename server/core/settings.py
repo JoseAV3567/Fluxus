@@ -26,11 +26,11 @@ WSGI_APPLICATION = "core.wsgi.application"
 CORS_ALLOW_ALL_ORIGINS = True
 CORS_EXPOSE_HEADERS = ["Content-Disposition"]
 
-PGTRIGGER_SCHEMA = "dbo"
+# PGTRIGGER_SCHEMA = "dbo"
 
-AUDITLOG_INCLUDE_ALL_MODELS = True
+# AUDITLOG_INCLUDE_ALL_MODELS = True
 
-PGTRIGGER_INSTALL_ON_MIGRATE = True  
+# PGTRIGGER_INSTALL_ON_MIGRATE = True
 
 CRISPY_TEMPLATE_PACK = "unfold_crispy"
 
@@ -44,7 +44,7 @@ DJANGO_REST_MULTITOKENAUTH_RESET_TOKEN_EXPIRY_TIME = 10 / 60
 
 #  -*- Para producción  -*-
 EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-EMAIL_HOST = "smtp.gmail.com" 
+EMAIL_HOST = "smtp.gmail.com"
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = "victorioescobarjoseangel@gmail.com"
@@ -65,8 +65,8 @@ DJANGO_APPS = [
 ]
 
 THIRD_APPS = [
-    "pgtrigger",
-    "pghistory",
+    # "pgtrigger",
+    # "pghistory",
     "unfold",
     "unfold.contrib.filters",
     "auditlog",
@@ -103,7 +103,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "simple_history.middleware.HistoryRequestMiddleware",
     "auditlog.middleware.AuditlogMiddleware",
-    "pghistory.middleware.HistoryMiddleware",
+    # "pghistory.middleware.HistoryMiddleware",
 ]
 
 # -*- CORS Settings (Permite peticiones de cualquier computadora/frontend) -*-
@@ -184,7 +184,7 @@ STATICFILES_DIRS = [
 ]
 
 MEDIA_URL = "/media/"
-MEDIA_ROOT = BASE_DIR / "media" 
+MEDIA_ROOT = BASE_DIR / "media"
 
 # -*- Django Rest Framework & JWT -*-
 REST_FRAMEWORK = {
@@ -335,7 +335,7 @@ UNFOLD = {
             # Submódulo: Ubicaciones
             {
                 "title": _("Direcciones"),
-                "icon": "place",  
+                "icon": "place",
                 "collapsible": True,
                 "separator": True,
                 "items": [
@@ -384,7 +384,7 @@ UNFOLD = {
             },
             {
                 "title": _("Planilla"),
-                "icon": "description", 
+                "icon": "description",
                 "collapsible": True,
                 "separator": True,
                 "items": [

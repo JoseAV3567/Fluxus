@@ -91,8 +91,10 @@ class UserController(GenericViewSet):
         primer_campo = next(iter(serializer.errors))
         primer_error = serializer.errors[primer_campo][0]
         return Response(
-            {"error": primer_error},
-            status=400,
+            {
+                "message": "Registro actualizado correctamente",
+                "data": self.get_serializer(instance).data,
+            }
         )
 
     @action(detail=False, methods=["PUT"], url_path="change-password")
