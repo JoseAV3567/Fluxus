@@ -6,11 +6,13 @@ from django.contrib.auth.models import update_last_login
 from django.core.cache import cache
 from rest_framework.response import Response
 from rest_framework_simplejwt.views import TokenObtainPairView
-
 from apps.api.auth.serializers import TokenSerializer
 from apps.api.users.models import Permission, Role  # Cambio a Permission
 from apps.base.models import Status
 from apps.api.auth.serializers import *
+from datetime import timedelta  # Asegúrate de tener esta importación
+from django.utils import timezone
+from django.conf import settings
 
 User = get_user_model()
 
@@ -51,18 +53,44 @@ class Login(TokenObtainPairView):
         if user:
             # ✅ LOGIN EXITOSO
             cache.delete(cache_key)
-
-            # Actualiza el campo 'last_login' automáticamente
             update_last_login(None, user)
 
             login_serializer = self.serializer_class(data=request.data)
             if login_serializer.is_valid():
                 user_serializer = UserCustomSerializer(user)
 
-                # -*- Recuperación de permisos activos (Uso de Permission y status) -*-
+                # --- CÁLCULO DE EXPIRACIÓN DIRECTO AQUÍ ---
+                password_expiry_info = None
+
+                if user.password_last_changed:
+                    expiry_days = getattr(settings, "PASSWORD_EXPIRY_DAYS", 90)
+                    expiration_date = user.password_last_changed + timedelta(
+                        days=expiry_days
+                    )
+                    delta = expiration_date - timezone.now()
+
+                    if delta.total_seconds() > 0:
+                        days = delta.days
+                        hours, remainder = divmod(delta.seconds, 3600)
+                        minutes, _ = divmod(remainder, 60)
+
+                        password_expiry_info = {
+                            "days": days,
+                            "hours": hours,
+                            "minutes": minutes,
+                            "is_expired": False,
+                        }
+                    else:
+                        password_expiry_info = {
+                            "days": 0,
+                            "hours": 0,
+                            "minutes": 0,
+                            "is_expired": True,
+                        }
+
                 raw_permissions = (
                     Permission.objects.filter(
-                        roles__users=user,  # 'users' es el related_name del modelo
+                        roles__users=user,
                         status__name__iexact="ACTIVO",
                     )
                     .values_list("name", flat=True)
@@ -75,6 +103,7 @@ class Login(TokenObtainPairView):
                     "avatar": {"url": user.avatar.url if user.avatar else None},
                     "email": user.email,
                     "must_change_password": user.changed_your_password,
+                    "password_expiration": password_expiry_info,
                 }
 
                 response_data = {
@@ -89,7 +118,6 @@ class Login(TokenObtainPairView):
             return Response({"error": "Error al generar credenciales"}, status=400)
 
         else:
-            # ❌ LOGIN FALLIDO
             if user_instance:
                 attempts = cache.get(cache_key, 0)
                 attempts += 1

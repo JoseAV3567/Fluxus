@@ -10,7 +10,6 @@ from django.utils.html import strip_tags  # Para crear la versión de texto plan
 def password_reset_token_created(
     sender, instance, reset_password_token, *args, **kwargs
 ):
-    # 1. Creamos la URL que apuntará a tu frontend
     reset_password_url = (
         f"http://localhost:5713/forgot-password-confirm/{reset_password_token.key}"
     )
@@ -20,11 +19,7 @@ def password_reset_token_created(
         "username": reset_password_token.user.username,
         "reset_url": reset_password_url,
     }
-
-    # 3. Renderizamos el HTML con las variables
     html_message = render_to_string("emails/password_reset.html", context)
-
-    # 4. Creamos una versión de texto plano (obligatoria como respaldo para algunos clientes de correo)
     plain_message = strip_tags(html_message)
 
     # 5. Enviamos el correo con ambos formatos
