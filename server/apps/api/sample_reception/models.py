@@ -3,6 +3,7 @@ from apps.base.mixins import AuditableModelMixin
 from apps.base.models import *
 from apps.api.client.models import *
 
+
 class GenericName(AuditableModelMixin):
     name = models.CharField(max_length=255, verbose_name="Nombre", db_column="nombre")
 
@@ -43,9 +44,9 @@ class SampleDetail(AuditableModelMixin):
     generic_name = models.ForeignKey(
         GenericName, on_delete=models.RESTRICT, db_column="id_nombre_generico"
     )
-    commercial_name = models.ForeignKey(
-        CommercialName, on_delete=models.RESTRICT, db_column="id_nombre_comercial"
-    )
+    # commercial_name = models.ForeignKey(
+    #     CommercialName, on_delete=models.RESTRICT, db_column="id_nombre_comercial"
+    # )
     classification = models.ForeignKey(
         SampleClassification,
         on_delete=models.RESTRICT,
@@ -258,6 +259,9 @@ class TestAssignment(AuditableModelMixin):
     )
     category = models.ForeignKey(
         Category, on_delete=models.RESTRICT, db_column="id_categoria"
+    )
+    commercial_name = models.ForeignKey(
+        CommercialName, on_delete=models.RESTRICT, db_column="id_nombre_comercial"
     )
 
     class Meta:

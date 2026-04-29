@@ -7,17 +7,14 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { ShieldCheck, LockKeyhole, Loader2, AlertCircle } from "lucide-react"
 
-// Imports de UI (Ajusta las rutas según tu proyecto)
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Form } from "@/components/ui/form"
 import { FormInput } from "@/components/ui/input"
 
-// Imports del API Slice y Redux
 import { useChangePasswordMutation } from "@/services/users.services"
 import { setMustChangePassword } from "@/app/states/auth"
 
-// 1. Esquema de validación con Zod
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1, "La contraseña actual es obligatoria"),
   newPassword: z.string()
@@ -37,11 +34,19 @@ type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>
 export function ChangePasswordModal() {
   const dispatch = useDispatch()
   const authUser = useSelector((state: any) => state.auth.user)
+  const passwordExpiration = useSelector((state: any) => state.auth.passwordExpiration)
   const [changePassword, { isLoading }] = useChangePasswordMutation()
 
   const [apiError, setApiError] = useState("")
 
-  const isOpen = !!authUser?.must_change_password
+  // 💡 LÓGICA CORREGIDA:
+  // Si must_change_password es FALSE, significa que NUNCA la ha cambiado (primer inicio)
+  const isFirstTime = authUser?.must_change_password === false
+  // Si is_expired es TRUE, significa que ya pasaron los días de vigencia
+  const isExpired = !!passwordExpiration?.is_expired
+
+  // El modal se abre si es la primera vez que entra o si ya expiró la contraseña
+  const isModalOpen = isFirstTime || isExpired
 
   const form = useForm<ChangePasswordFormValues>({
     resolver: zodResolver(changePasswordSchema),
@@ -53,11 +58,11 @@ export function ChangePasswordModal() {
   })
 
   useEffect(() => {
-    if (!isOpen) {
+    if (!isModalOpen) {
       form.reset()
       setApiError("")
     }
-  }, [isOpen, form])
+  }, [isModalOpen, form])
 
   const onSubmit = async (values: ChangePasswordFormValues) => {
     setApiError("")
@@ -68,7 +73,6 @@ export function ChangePasswordModal() {
         return
       }
 
-      // 2. Enviamos los datos al backend y capturamos la respuesta
       const response = await changePassword({
         id: authUser.id,
         data: {
@@ -78,17 +82,14 @@ export function ChangePasswordModal() {
         }
       }).unwrap()
 
-      // 3. Actualizamos Redux leyendo directamente lo que nos mandó Django en el JSON
-      // (Si en tu backend le cambiaste el nombre a la llave, asegúrate de cambiarlo aquí también)
-      if (response && response.must_change_password !== undefined) {
-        dispatch(setMustChangePassword(response.must_change_password))
-      } else {
-        // Fallback por si la API no devuelve la bandera pero fue exitoso
-        dispatch(setMustChangePassword(false))
+      // Si todo sale bien, asumimos que ya la cambió y ponemos el indicador en true
+      dispatch(setMustChangePassword(true))
+
+      if (isExpired) {
+        window.location.reload();
       }
 
     } catch (error: any) {
-      // 4. Manejo de errores dinámico basado en las validaciones del Serializer
       const errorMsg =
         error?.data?.current_password?.[0] ||
         error?.data?.non_field_errors?.[0] ||
@@ -100,8 +101,8 @@ export function ChangePasswordModal() {
   }
 
   return (
-    <Dialog open={!isOpen} onOpenChange={() => { }}>
-      {!isOpen && (
+    <Dialog open={isModalOpen} onOpenChange={() => { }}>
+      {isModalOpen && (
         <div
           className="fixed inset-0 z-[49] backdrop-blur-sm pointer-events-none transition-all duration-200"
           aria-hidden="true"
@@ -114,7 +115,10 @@ export function ChangePasswordModal() {
             <ShieldCheck className="h-5 w-5 text-blue-600" /> Actualización de Seguridad
           </DialogTitle>
           <DialogDescription className="text-sm mt-1.5 text-muted-foreground">
-            Hola <span className="font-medium text-foreground capitalize">{authUser?.username}</span>, por políticas de seguridad es necesario que establezcas una nueva contraseña antes de continuar.
+            Hola <span className="font-medium text-foreground capitalize">{authUser?.username}</span>,
+            {isExpired
+              ? " tu contraseña ha expirado. Por políticas de seguridad, establece una nueva antes de continuar."
+              : " por ser tu primer inicio de sesión, es necesario que establezcas una nueva contraseña antes de continuar."}
           </DialogDescription>
         </DialogHeader>
 
