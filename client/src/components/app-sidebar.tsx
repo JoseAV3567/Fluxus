@@ -2,7 +2,7 @@
 
 import * as React from "react"
 // Importamos los nuevos íconos de Lucide
-import { ShieldCheck, UserCog, Activity, Users, KeyRound, Contact, Briefcase, ToggleLeft, Home, Settings2, Puzzle, MonitorDot } from "lucide-react"
+import { ShieldCheck, UserCog, Activity, FlaskConical, Users, KeyRound, Contact, Briefcase, ToggleLeft, Home, TestTubes, PackageCheck, ClipboardList, Settings2, Puzzle, MonitorDot } from "lucide-react"
 import { Link } from "react-router-dom"
 import { useSelector } from "react-redux"
 
@@ -23,24 +23,18 @@ import {
 const data = {
   navGroups: [
     {
-      label: "Principal",
+      label: "Administración",
       items: [
         {
           title: "Principal",
-          url: "/home", // Cambia esto por la ruta principal de tu dashboard o home
+          url: "/home",
           icon: Home,
-
         },
-      ],
-    },
-    {
-      label: "Administración",
-      allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'],
-      items: [
         {
           title: "Usuarios y Accesos",
           url: "#",
-          icon: ShieldCheck, // Un escudo da más la sensación de seguridad/accesos
+          icon: ShieldCheck,
+          allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'], // Movido aquí para proteger esta sección
           items: [
             { title: "Usuarios", url: "/users-cat", icon: Users, allowedPermissions: ['LECTURA'] },
             { title: "Roles", url: "/roles-cat", icon: UserCog, allowedPermissions: ['LECTURA'] },
@@ -50,41 +44,32 @@ const data = {
         {
           title: "Personal",
           url: "#",
-          icon: Briefcase, // Un maletín representa mejor el área de RRHH o empleados
+          icon: Briefcase,
+          allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'], // Movido aquí para proteger esta sección
           items: [
             { title: "Directorio", url: "/employee-cat", icon: Contact, allowedPermissions: ['LECTURA'] },
             { title: "Puestos", url: "/position-cat", icon: Briefcase, allowedPermissions: ['LECTURA'] },
             { title: "Departamentos", url: "/department-cat", icon: Briefcase, allowedPermissions: ['LECTURA'] },
-
           ],
         },
         {
           title: "Configuración General",
           url: "#",
-          icon: Settings2, // Clásico engrane de ajustes 
+          icon: Settings2,
+          allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'], // Movido aquí para proteger esta sección
           items: [
             { title: "Estatus", url: "/status-cat", icon: ToggleLeft, allowedPermissions: ['LECTURA'] },
           ],
         },
-      ],
-    },
-    {
-      label: "Auditoría y Monitoreo",
-      allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'],
-      items: [
         {
           title: "Logs del Sistema",
           url: "#",
           icon: Activity,
+          allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'], // Movido aquí para proteger esta sección
           items: [
             { title: "Audit trail", url: "/audit-trail", icon: Activity, allowedPermissions: ['LECTURA'] },
           ],
         },
-      ],
-    },
-    {
-      label: "Complementos",
-      items: [
         {
           title: "Herramientas",
           url: "#",
@@ -95,7 +80,40 @@ const data = {
         },
       ],
     },
+    {
+      label: "Laboratorio",
+      items: [
+        {
+          title: "Recepción de muestras",
+          url: "#",
+          icon: FlaskConical, // Matraz cónico, ideal para laboratorio
+          allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'],
+          items: [
+            { title: "Usuarios", url: "/users-cat", icon: Users, allowedPermissions: ['LECTURA'] },
+            { title: "Roles", url: "/roles-cat", icon: UserCog, allowedPermissions: ['LECTURA'] },
+            { title: "Permisos", url: "/permissions-cat", icon: KeyRound, allowedPermissions: ['LECTURA'] },
+          ],
+        },
+      ],
+    },
+    // {
+    //   label: "Recepción de muestras",
+    //   items: [
 
+    //     {
+    //       title: "Recepción de muestras",
+    //       url: "#",
+    //       icon: ShieldCheck,
+    //       allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'], // Movido aquí para proteger esta sección
+    //       items: [
+    //         { title: "Usuarios", url: "/users-cat", icon: Users, allowedPermissions: ['LECTURA'] },
+    //         { title: "Roles", url: "/roles-cat", icon: UserCog, allowedPermissions: ['LECTURA'] },
+    //         { title: "Permisos", url: "/permissions-cat", icon: KeyRound, allowedPermissions: ['LECTURA'] },
+    //       ],
+    //     },
+
+    //   ],
+    // },
 
   ],
 }
@@ -170,11 +188,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarMenu>
       </SidebarHeader>
 
-      {/* Aquí quitamos el gap de flexbox predeterminado */}
       <SidebarContent className="gap-0 space-y-0">
         {filteredNavGroups.map((group) => (
           group.items.length > 0 && (
-            <div key={group.label} className="pb-1"> {/* Puedes cambiar pb-1 por pb-0 si lo quieres aún más pegado */}
+            <div key={group.label} className="pb-1">
               <NavMain label={group.label} items={group.items} />
             </div>
           )

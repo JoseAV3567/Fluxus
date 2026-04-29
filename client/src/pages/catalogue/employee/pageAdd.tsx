@@ -195,7 +195,6 @@ export default function EmployeeSettingsPage() {
             } else {
                 await postEmployee(payload).unwrap()
             }
-,
             await showSuccessAlert(
                 '¡Proceso completado!',
                 isEditMode ? 'Empleado actualizado correctamente.' : 'Empleado registrado en el catálogo.'
