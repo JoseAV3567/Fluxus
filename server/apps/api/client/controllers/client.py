@@ -3,9 +3,10 @@ from drf_spectacular.utils import extend_schema
 from rest_framework.decorators import action
 
 from apps.base.viewsets import GenericViewSet
-from apps.api.clients.models import Client, ClientContact
-from apps.api.clients.serializers import ClientSerializer, ClientSelectSerializer, ClientContactSerializer
-from apps.api.clients.filters import ClientFilter, ClientContactFilter
+from apps.api.client.models import Client
+from apps.api.client.serializers import ClientSerializer, ClientSelectSerializer
+from apps.api.client.filters import ClientFilter
+
 
 @extend_schema(tags=["Client"])
 class ClientController(GenericViewSet):
@@ -55,21 +56,10 @@ class ClientController(GenericViewSet):
             status=400,
         )
 
-    def destroy(self, request, pk=None):
-        data = self.get_object(pk)
-        try:
-            data.delete()
-            return Response({"message": "Cliente eliminado correctamente"})
-        except Exception:
-            return Response(
-                {"error": "No se puede eliminar el cliente porque está siendo utilizado en algún lado"},
-                status=400,
-            )
-
     def partial_update(self, request, pk):
         data = self.get_object(pk)
         serializer = self.get_serializer(data, data=request.data, partial=True)
-        
+
         if serializer.is_valid():
             serializer.save()
             return Response({"message": "Cliente actualizado correctamente"})
@@ -84,11 +74,3 @@ class ClientController(GenericViewSet):
         queryset = self.filter_queryset(Client.objects.only("pk", "name"))
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
-
-
-@extend_schema(tags=["Client Contact"])
-class ClientContactController(GenericViewSet):
-    model = ClientContact
-    filterset_class = ClientContactFilter
-    search_fields = ["id", "name", "email", "position"]
-    serializers = {"default": ClientContactSerializer}

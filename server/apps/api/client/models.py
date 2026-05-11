@@ -1,6 +1,7 @@
 from django.db import models
 from apps.base.mixins import AuditableModelMixin
 from apps.base.models import *
+from django.utils.translation import gettext_lazy as _
 
 
 # Create your models here.
@@ -25,6 +26,13 @@ class Client(AuditableModelMixin):
         null=True,
         verbose_name="Categoría Cliente",
         db_column="categoria_cliente",
+    )
+
+    notes = models.TextField(
+        _("Notas"),
+        db_column="notas",
+        blank=True,
+        null=True,
     )
 
     class Meta:
@@ -146,8 +154,11 @@ class FinancialInformation(AuditableModelMixin):
     )
     rfc = models.CharField(max_length=20, verbose_name="RFC", db_column="rfc")
     # Referencia al modelo Client que creamos en el paso anterior
-    client = models.ForeignKey(
-        "Client", on_delete=models.CASCADE, db_column="id_cliente"
+    client = models.OneToOneField(
+        Client,
+        on_delete=models.CASCADE,
+        db_column="id_cliente",
+        related_name="financial_info",
     )
 
     class Meta:

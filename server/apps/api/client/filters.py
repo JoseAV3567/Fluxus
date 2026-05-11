@@ -1,5 +1,5 @@
 from django_filters import rest_framework as filters
-from apps.api.client.models import Client, ClientContact
+from apps.api.client.models import *
 
 
 class CharInFilter(filters.BaseInFilter, filters.CharFilter):
@@ -19,6 +19,12 @@ class ClientFilter(filters.FilterSet):
         return super().qs.distinct()
 
 
+class FinancialInformationFilter(filters.FilterSet):
+    class Meta:
+        model = FinancialInformation
+        fields = ["client__name", "currency_type", "rfc"]
+
+
 class ClientContactFilter(filters.FilterSet):
     name = filters.CharFilter(field_name="name", lookup_expr="icontains")
     client = filters.NumberFilter(field_name="client__id")
@@ -30,3 +36,9 @@ class ClientContactFilter(filters.FilterSet):
     @property
     def qs(self):
         return super().qs.distinct()
+
+
+class ClientAddressFilter(filters.FilterSet):
+    class Meta:
+        model = ClientAddress
+        fields = ["street", "exterior_number", "neighborhood", "client", "city__name"]

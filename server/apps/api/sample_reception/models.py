@@ -2,6 +2,10 @@ from django.db import models
 from apps.base.mixins import AuditableModelMixin
 from apps.base.models import *
 from apps.api.client.models import *
+from django.conf import settings
+from django.db import models
+from django.core.exceptions import ValidationError
+from django.db.models import Q
 
 
 class GenericName(AuditableModelMixin):
@@ -40,13 +44,14 @@ class SampleClassification(AuditableModelMixin):
         return self.name
 
 
+# TODO: elimnar modelo no es ncesario al usar paquetes de muestras resulta redundante
 class SampleDetail(AuditableModelMixin):
     generic_name = models.ForeignKey(
         GenericName, on_delete=models.RESTRICT, db_column="id_nombre_generico"
     )
-    # commercial_name = models.ForeignKey(
-    #     CommercialName, on_delete=models.RESTRICT, db_column="id_nombre_comercial"
-    # )
+    commercial_name = models.ForeignKey(
+        CommercialName, on_delete=models.RESTRICT, db_column="id_nombre_comercial"
+    )
     classification = models.ForeignKey(
         SampleClassification,
         on_delete=models.RESTRICT,
@@ -78,7 +83,7 @@ class ReceptionRegistry(AuditableModelMixin):
     client_sample = models.ForeignKey(
         ClientSample, on_delete=models.RESTRICT, db_column="id_cliente_muestra"
     )
-    batch = models.CharField(max_length=100, verbose_name="Lote", db_column="lote")
+    # batch = models.CharField(max_length=100, verbose_name="Lote", db_column="lote")
     quantity = models.DecimalField(
         max_digits=10, decimal_places=2, verbose_name="Cantidad", db_column="cantidad"
     )
@@ -169,6 +174,9 @@ class Category(AuditableModelMixin):
 
 class SampleType(AuditableModelMixin):
     name = models.CharField(max_length=150, verbose_name="Nombre", db_column="nombre")
+    description = models.TextField(
+        blank=True, null=True, verbose_name="Descripción", db_column="descripcion"
+    )
 
     class Meta:
         db_table = "FLUXUS_CAT_TIPO_MUESTRA"
@@ -271,3 +279,158 @@ class TestAssignment(AuditableModelMixin):
 
     def __str__(self):
         return f"Asignación {self.id} - {self.reception_registry}"
+
+
+class SampleReceptionLog(AuditableModelMixin):
+    folio = models.CharField(
+        max_length=50, unique=True, verbose_name="Folio", db_column="folio"
+    )
+    reception_datetime = models.DateTimeField(
+        verbose_name="Fecha y Hora", db_column="fecha_hora"
+    )
+    client = models.ForeignKey(
+        Client, 
+        on_delete=models.RESTRICT,
+        related_name="sample_logs",
+        verbose_name="Cliente (Dueño)",
+        db_column="id_cliente",
+    )
+    analysis_request = models.BooleanField(
+        default=False,
+        verbose_name="Solicitud de Análisis Física",
+        db_column="solicitud_analisis",
+    )
+
+    # --- Registro de Temperaturas ---
+    temperature_1 = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        verbose_name="Temperatura 1",
+        db_column="temperatura_1",
+    )
+    temperature_2 = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        verbose_name="Temperatura 2",
+        db_column="temperatura_2",
+    )
+    temperature_3 = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        verbose_name="Temperatura 3",
+        db_column="temperatura_3",
+    )
+    receiving_user = models.CharField(
+        max_length=200,
+        null=True,
+        blank=True,
+        verbose_name="Usuario que Recibe",
+        db_column="usuario_recibe",
+    )
+    receiving_client = models.ForeignKey(
+        Client,
+        on_delete=models.RESTRICT,
+        null=True,
+        blank=True,
+        related_name="self_received_logs",
+        verbose_name="Cliente que Recibe",
+        db_column="id_cliente_recibe",
+    )
+    receiving_courier = models.CharField(
+        max_length=150,
+        null=True,
+        blank=True,
+        verbose_name="Mensajería que Recibe",
+        db_column="mensajeria_recibe",
+    )
+
+    # ESTE YA ERA TEXTO PLANO
+    delivering_user = models.CharField(
+        max_length=200,
+        verbose_name="Usuario/Persona que Entrega",
+        db_column="usuario_entrega",
+    )
+    notes = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name="Notas Generales",
+        db_column="notas_generales",
+    )
+
+    # --- Registro de Correo Electrónico ---
+    send_email = models.BooleanField(
+        default=False,
+        verbose_name="Enviar Correo de Confirmación",
+        db_column="enviar_correo",
+    )
+    email_subject = models.CharField(
+        max_length=255,
+        null=True,
+        blank=True,
+        verbose_name="Asunto del Correo",
+        db_column="asunto_correo",
+    )
+    email_body = models.TextField(
+        null=True,
+        blank=True,
+        verbose_name="Cuerpo del Correo",
+        db_column="cuerpo_correo",
+    )
+
+    class Meta:
+        db_table = "FLUXUS_BITACORA_RECEPCION"
+        verbose_name = "Bitácora de Recepción"
+        verbose_name_plural = "Bitácoras de Recepción"
+
+    def __str__(self):
+        return f"{self.folio} - {self.client}"
+
+
+class ReceivedSample(AuditableModelMixin):
+    reception_log = models.ForeignKey(
+        SampleReceptionLog,
+        on_delete=models.CASCADE,
+        related_name="samples",
+        verbose_name="Bitácora de Recepción",
+        db_column="id_bitacora_recepcion",
+    )
+
+    generic_name = models.ForeignKey(
+        GenericName,
+        on_delete=models.RESTRICT,
+        verbose_name="Nombre Genérico",
+        db_column="id_nombre_generico",
+    )
+    pharmaceutical_form = models.CharField(
+        max_length=150,
+        verbose_name="Forma Farmacéutica",
+        db_column="forma_farmaceutica",
+    )
+    dose = models.CharField(
+        max_length=100, verbose_name="Dosis / Concentración", db_column="dosis"
+    )
+    quantity = models.DecimalField(
+        max_digits=10, decimal_places=2, verbose_name="Cantidad", db_column="cantidad"
+    )
+    unit = models.CharField(
+        max_length=50, verbose_name="Unidad de Medida", db_column="unidad_medida"
+    )
+
+    batch = models.CharField(max_length=100, verbose_name="Lote", db_column="lote")
+    notes = models.TextField(
+        verbose_name="Notas de la Muestra", db_column="notas_muestra"
+    )
+
+    class Meta:
+        db_table = "FLUXUS_MUESTRA_RECIBIDA"
+        verbose_name = "Muestra Recibida"
+        verbose_name_plural = "Muestras Recibidas"
+
+    def __str__(self):
+        return f"{self.generic_name} - Lote: {self.batch} (Folio: {self.reception_log.folio})"

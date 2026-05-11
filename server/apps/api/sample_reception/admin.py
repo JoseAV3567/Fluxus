@@ -37,8 +37,8 @@ class SampleDetailAdmin(ModelAdmin):
 
 @admin.register(ReceptionRegistry)
 class ReceptionRegistryAdmin(ModelAdmin):
-    list_display = ("sample_control_key", "batch", "received_date", "status")
-    search_fields = ("sample_control_key", "batch", "report_key")
+    list_display = ("sample_control_key", "received_date", "status")
+    search_fields = ("sample_control_key", "report_key")
     list_filter = ("received_date", "status", "origin_country")
 
 

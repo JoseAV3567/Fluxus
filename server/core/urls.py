@@ -3,14 +3,12 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 
-# 1. Importaciones de Swagger (drf-spectacular)
 from drf_spectacular.views import (
     SpectacularAPIView,
     SpectacularSwaggerView,
     SpectacularRedocView,
 )
 
-# 2. Importaciones de SimpleJWT
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,
@@ -30,8 +28,8 @@ urlpatterns = [
     path(r"v1/", include("apps.api.monitoring.routes")),
     path(r"v1/", include("apps.api.roster.routes")),
     path(r"v1/", include("apps.api.audittrail.routes")),
-    # Asegúrate de que la ruta coincida exactamente con lo que busca React
-    # --- DOCUMENTACIÓN SWAGGER ---
+    path(r"v1/", include("apps.api.client.routes")),
+    path(r"v1/", include("apps.api.sample_reception.routes")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(
         "api/docs/",
