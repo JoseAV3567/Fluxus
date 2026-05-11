@@ -137,7 +137,6 @@ export function NavUser({
 
   // --- Avatar dinámico ---
   const AvatarImageComponent = () => {
-    // Prioridad: 1. Foto recién subida, 2. Foto del prop, 3. Foto de Redux
     const photo = localAvatar || defaultUserProp.avatar || currentUser?.photo;
     if (photo) {
       return (
@@ -236,7 +235,6 @@ export function NavUser({
                   </div>
                 </div>
 
-                {/* Input file oculto */}
                 <input
                   type="file"
                   accept="image/*"

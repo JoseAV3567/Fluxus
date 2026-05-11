@@ -1,8 +1,14 @@
 "use client"
 
 import * as React from "react"
-// Importamos los nuevos íconos de Lucide
-import { ShieldCheck, UserCog, Activity, FlaskConical, Users, KeyRound, Contact, Briefcase, ToggleLeft, Home, TestTubes, PackageCheck, ClipboardList, Settings2, Puzzle, MonitorDot } from "lucide-react"
+// Importamos todos los íconos necesarios de Lucide
+import {
+  ShieldCheck, UserCog, Activity, FlaskConical, Users, KeyRound,
+  Contact, Briefcase, ToggleLeft, Home, TestTubes, PackageCheck,
+  ClipboardList, Settings2, Puzzle, MonitorDot, Database, List,
+  Tags, Layers, Pill, Map, FolderTree, Droplet, FileCheck, BookOpen,
+  FileText, ScanSearch, TestTube, ClipboardSignature
+} from "lucide-react"
 import { Link } from "react-router-dom"
 import { useSelector } from "react-redux"
 
@@ -26,48 +32,12 @@ const data = {
       label: "Administración",
       items: [
         {
-          title: "Principal",
-          url: "/home",
-          icon: Home,
-        },
-        {
-          title: "Usuarios y Accesos",
-          url: "#",
-          icon: ShieldCheck,
-          allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'], // Movido aquí para proteger esta sección
-          items: [
-            { title: "Usuarios", url: "/users-cat", icon: Users, allowedPermissions: ['LECTURA'] },
-            { title: "Roles", url: "/roles-cat", icon: UserCog, allowedPermissions: ['LECTURA'] },
-            { title: "Permisos", url: "/permissions-cat", icon: KeyRound, allowedPermissions: ['LECTURA'] },
-          ],
-        },
-        {
-          title: "Personal",
-          url: "#",
-          icon: Briefcase,
-          allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'], // Movido aquí para proteger esta sección
-          items: [
-            { title: "Directorio", url: "/employee-cat", icon: Contact, allowedPermissions: ['LECTURA'] },
-            { title: "Puestos", url: "/position-cat", icon: Briefcase, allowedPermissions: ['LECTURA'] },
-            { title: "Departamentos", url: "/department-cat", icon: Briefcase, allowedPermissions: ['LECTURA'] },
-          ],
-        },
-        {
           title: "Configuración General",
           url: "#",
           icon: Settings2,
-          allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'], // Movido aquí para proteger esta sección
+          allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'],
           items: [
             { title: "Estatus", url: "/status-cat", icon: ToggleLeft, allowedPermissions: ['LECTURA'] },
-          ],
-        },
-        {
-          title: "Logs del Sistema",
-          url: "#",
-          icon: Activity,
-          allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'], // Movido aquí para proteger esta sección
-          items: [
-            { title: "Audit trail", url: "/audit-trail", icon: Activity, allowedPermissions: ['LECTURA'] },
           ],
         },
         {
@@ -78,43 +48,87 @@ const data = {
             { title: "Monitor de site", url: "/site-monitor", icon: MonitorDot },
           ],
         },
+        {
+          title: "Logs del Sistema",
+          url: "#",
+          icon: Activity,
+          allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'],
+          items: [
+            { title: "Audit trail", url: "/audit-trail", icon: Activity, allowedPermissions: ['LECTURA'] },
+          ],
+        },
+        {
+          title: "Personal",
+          url: "#",
+          icon: Briefcase,
+          allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'],
+          items: [
+            { title: "Departamentos", url: "/department-cat", icon: Briefcase, allowedPermissions: ['LECTURA'] },
+            { title: "Directorio", url: "/employee-cat", icon: Contact, allowedPermissions: ['LECTURA'] },
+            { title: "Puestos", url: "/position-cat", icon: Briefcase, allowedPermissions: ['LECTURA'] },
+          ],
+        },
+        {
+          title: "Principal",
+          url: "/home",
+          icon: Home,
+        },
+        {
+          title: "Usuarios y Accesos",
+          url: "#",
+          icon: ShieldCheck,
+          allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'],
+          items: [
+            { title: "Permisos", url: "/permissions-cat", icon: KeyRound, allowedPermissions: ['LECTURA'] },
+            { title: "Roles", url: "/roles-cat", icon: UserCog, allowedPermissions: ['LECTURA'] },
+            { title: "Usuarios", url: "/users-cat", icon: Users, allowedPermissions: ['LECTURA'] },
+          ],
+        },
       ],
     },
     {
       label: "Laboratorio",
       items: [
         {
-          title: "Recepción de muestras",
+          title: "Catálogos Generales",
           url: "#",
-          icon: FlaskConical, // Matraz cónico, ideal para laboratorio
+          icon: Database,
           allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'],
           items: [
-            { title: "Usuarios", url: "/users-cat", icon: Users, allowedPermissions: ['LECTURA'] },
-            { title: "Roles", url: "/roles-cat", icon: UserCog, allowedPermissions: ['LECTURA'] },
-            { title: "Permisos", url: "/permissions-cat", icon: KeyRound, allowedPermissions: ['LECTURA'] },
+            { title: "Áreas", url: "/catalogs/areas", icon: Map, allowedPermissions: ['LECTURA'] },
+            { title: "Categorías", url: "/catalogs/categories", icon: FolderTree, allowedPermissions: ['LECTURA'] },
+            { title: "Clasificación Muestras", url: "/catalogs/sample-classifications", icon: Layers, allowedPermissions: ['LECTURA'] },
+            { title: "Determinaciones", url: "/catalogs/determinations", icon: Activity, allowedPermissions: ['LECTURA'] },
+            { title: "Especificaciones", url: "/catalogs/specifications", icon: FileCheck, allowedPermissions: ['LECTURA'] },
+            { title: "Formas Farmacéuticas", url: "/catalogs/pharmaceutical-forms-cat", icon: Pill, allowedPermissions: ['LECTURA'] },
+            { title: "Métodos de Referencia", url: "/catalogs/reference-methods", icon: BookOpen, allowedPermissions: ['LECTURA'] },
+            { title: "Nombres Comerciales", url: "/catalogs/commercial-names-cat", icon: Tags, allowedPermissions: ['LECTURA'] },
+            { title: "Nombres Genéricos", url: "/catalogs/generic-names-cat", icon: List, allowedPermissions: ['LECTURA'] },
+            { title: "Tipos de Muestra", url: "/catalogs/sample-types", icon: Droplet, allowedPermissions: ['LECTURA'] },
           ],
         },
+        {
+          title: "Pruebas y Análisis",
+          url: "#",
+          icon: TestTube,
+          allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN', 'ANALISTA'],
+          items: [
+            { title: "Asignación de Pruebas", url: "/test-assignments", icon: ClipboardSignature, allowedPermissions: ['LECTURA'] },
+          ],
+        },
+        {
+          title: "Recepción de Muestras",
+          url: "#",
+          icon: FlaskConical,
+          allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN', 'RECEPCIONISTA'],
+          items: [
+            { title: "Bitácora de Recepción", url: "/reception-samples/add", icon: ClipboardList, allowedPermissions: ['LECTURA'] },
+            { title: "Clientes", url: "/clients-cat", icon: Users, allowedPermissions: ['LECTURA'] },
+            { title: "Detalles de Muestras", url: "/sample-details", icon: ScanSearch, allowedPermissions: ['LECTURA'] },
+          ],
+        }
       ],
-    },
-    // {
-    //   label: "Recepción de muestras",
-    //   items: [
-
-    //     {
-    //       title: "Recepción de muestras",
-    //       url: "#",
-    //       icon: ShieldCheck,
-    //       allowedRoles: ['ADMINISTRADOR', 'SUPER_ADMIN'], // Movido aquí para proteger esta sección
-    //       items: [
-    //         { title: "Usuarios", url: "/users-cat", icon: Users, allowedPermissions: ['LECTURA'] },
-    //         { title: "Roles", url: "/roles-cat", icon: UserCog, allowedPermissions: ['LECTURA'] },
-    //         { title: "Permisos", url: "/permissions-cat", icon: KeyRound, allowedPermissions: ['LECTURA'] },
-    //       ],
-    //     },
-
-    //   ],
-    // },
-
+    }
   ],
 }
 
@@ -153,11 +167,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   };
 
   const filteredNavGroups = data.navGroups
-    .filter((group) => checkAccess(group.allowedRoles, group.allowedPermissions))
+    .filter((group) => checkAccess((group as any).allowedRoles, (group as any).allowedPermissions))
     .map((group) => ({
       ...group,
       items: group.items
-        .filter((item) => checkAccess(item.allowedRoles, item.allowedPermissions))
+        .filter((item) => checkAccess(item.allowedRoles, (item as any).allowedPermissions))
         .map((item) => ({
           ...item,
           items: item.items?.filter((subItem) => checkAccess(subItem.allowedRoles, subItem.allowedPermissions)),

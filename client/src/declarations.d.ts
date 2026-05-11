@@ -13,9 +13,14 @@ declare module '@/services/roles.services';
 declare module '@/services/notification.services';
 declare module '@/services/position.services';
 declare module '@/services/department.services';
+declare module '@/services/sample-reception.services';
 
+
+declare module '@/services/client.services';
 declare module '@/services/employee.services';
 declare module '@/services/roster.services';
 declare module '@/pages/tools/audittrail/page';
+declare module '@/pages/catalogue/samplesReceptions/page';
+declare module '@/pages/catalogue/samplesReceptions/pageAdd';
 
 

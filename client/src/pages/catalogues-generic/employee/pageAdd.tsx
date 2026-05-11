@@ -18,10 +18,10 @@ import { FormActionButtons } from "@/components/form-action-buttons"
 import { selectCurrentUser } from "@/app/states/auth"
 
 // -*- COMPONENTES HIJOS (TABS) -*-
-import { GeneralTab } from "@/pages/catalogue/employee/components/generalTab"
-import { MedicalTab } from "@/pages/catalogue/employee/components/medicalTab"
-import { EmergencyTab } from "@/pages/catalogue/employee/components/emergencyTab"
-import { AddressesTab } from "@/pages/catalogue/employee/components/addressesTab"
+import { GeneralTab } from "@/pages/catalogues-generic/employee/components/tabs/generalTab"
+import { MedicalTab } from "@/pages/catalogues-generic/employee/components/tabs/medicalTab"
+import { EmergencyTab } from "@/pages/catalogues-generic/employee/components/tabs/emergencyTab"
+import { AddressesTab } from "@/pages/catalogues-generic/employee/components/tabs/addressesTab"
 
 // -*- ENDPOINTS Y SERVICIOS -*-
 import {

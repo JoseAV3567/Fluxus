@@ -5,27 +5,35 @@ import { ProtectedRoute, PublicRoute } from '@/api/autGuards'
 // -*- Lazy loading para optimizar el bundle -*-
 const SiteMonitorPage = lazy(() => import('@/pages/tools/monitor-site/page'))
 const LoginPage = lazy(() => import('@/pages/login/sign-in/page'))
-const UsersPage = lazy(() => import('@/pages/catalogue/users/page'))
-const UsersPageAdd = lazy(() => import('@/pages/catalogue/users/pageAdd'))
-const StatusPage = lazy(() => import('@/pages/catalogue/status/page'))
-const StatusPageAdd = lazy(() => import('@/pages/catalogue/status/pageAdd'))
+const UsersPage = lazy(() => import('@/pages/catalogues-generic/users/page'))
+const UsersPageAdd = lazy(() => import('@/pages/catalogues-generic/users/pageAdd'))
+const StatusPage = lazy(() => import('@/pages/catalogues-generic/status/page'))
+const StatusPageAdd = lazy(() => import('@/pages/catalogues-generic/status/pageAdd'))
 const ForgotPasswordPage = lazy(() => import('@/pages/login/forgot-password/page'))
 const ForgotPasswordConfirmPage = lazy(() => import('@/pages/login/forgot-password/pageConfirm'))
 const UnlockCodePage = lazy(() => import('@/pages/login/forgot-password/pageUnlockCode'))
-const PermissionPage = lazy(() => import('@/pages/catalogue/permissions/page'))
-const PermissionPageAdd = lazy(() => import('@/pages/catalogue/permissions/pageAdd'))
-const RolesPage = lazy(() => import('@/pages/catalogue/roles/page'))
-const RolesPageAdd = lazy(() => import('@/pages/catalogue/roles/pageAdd'))
-const PositionPage = lazy(() => import('@/pages/catalogue/positions/page'))
-const PositionPageAdd = lazy(() => import('@/pages/catalogue/positions/pageAdd'))
-const DepartmentPage = lazy(() => import('@/pages/catalogue/departaments/page'))
-const DepartmentPageAdd = lazy(() => import('@/pages/catalogue/departaments/pageAdd'))
-const RosterPage = lazy(() => import('@/pages/catalogue/employee/page'))
-const RosterPageAdd = lazy(() => import('@/pages/catalogue/employee/pageAdd'))
+const PermissionPage = lazy(() => import('@/pages/catalogues-generic/permissions/page'))
+const PermissionPageAdd = lazy(() => import('@/pages/catalogues-generic/permissions/pageAdd'))
+const RolesPage = lazy(() => import('@/pages/catalogues-generic/roles/page'))
+const RolesPageAdd = lazy(() => import('@/pages/catalogues-generic/roles/pageAdd'))
+const PositionPage = lazy(() => import('@/pages/catalogues-generic/positions/page'))
+const PositionPageAdd = lazy(() => import('@/pages/catalogues-generic/positions/pageAdd'))
+const DepartmentPage = lazy(() => import('@/pages/catalogues-generic/departments/page'))
+const DepartmentPageAdd = lazy(() => import('@/pages/catalogues-generic/departments/pageAdd'))
+const RosterPage = lazy(() => import('@/pages/catalogues-generic/employee/page'))
+const RosterPageAdd = lazy(() => import('@/pages/catalogues-generic/employee/pageAdd'))
 const AuditTrailPage = lazy(() => import('@/pages/tools/audittrail/page'))
 const PageHome = lazy(() => import('@/pages/tools/home/page'))
-
-
+const ClientsPage = lazy(() => import('@/pages/catalogues-generic/client/page'))
+const ClientsPageAdd = lazy(() => import('@/pages/catalogues-generic/client/pageAdd'))
+const SampleReceptionPage = lazy(() => import('@/pages/reception-samples/samples-reception-log/page'))
+const SampleReceptionPageAdd = lazy(() => import('@/pages/reception-samples/samples-reception-log/pageAdd'))
+const GenericNamesPage = lazy(() => import('@/pages/reception-samples/catalogues/generic-names/page'))
+const GenericNamesPageAdd = lazy(() => import('@/pages/reception-samples/catalogues/generic-names/pageAdd'))
+const CommercialNamesPage = lazy(() => import('@/pages/reception-samples/catalogues/commercial-names/page'))
+const CommercialNamesPageAdd = lazy(() => import('@/pages/reception-samples/catalogues/commercial-names/pageAdd'))
+const PharmaceuticalFormsPage = lazy(() => import('@/pages/reception-samples/catalogues/pharmaceutical-forms/page'))
+const PharmaceuticalFormsPageAdd = lazy(() => import('@/pages/reception-samples/catalogues/pharmaceutical-forms/pageAdd'))
 export interface RouteConfig {
   path: string
   element: React.ReactNode
@@ -307,9 +315,156 @@ export const routes: RouteConfig[] = [
 
         ]
       },
-
-
-
+      {
+        path: "clients-cat",
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "",
+            element: <ClientsPage />
+          },
+          {
+            path: "add",
+            element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
+            children: [
+              {
+                path: "",
+                element: <ClientsPageAdd />
+              }
+            ]
+          },
+          {
+            path: "edit/:id",
+            element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+            children: [
+              {
+                path: "",
+                element: <ClientsPageAdd />
+              }
+            ]
+          }
+        ]
+      },
+      {
+        path: "reception-samples",
+        element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+        children: [
+          {
+            path: "add",
+            element: <SampleReceptionPageAdd />
+          },
+          {
+            path: "list",
+            element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+            children: [
+              {
+                path: "",
+                element: <SampleReceptionPage />
+              }
+            ]
+          },
+          {
+            path: "edit/:id",
+            element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+            children: [
+              {
+                path: "",
+                element: <SampleReceptionPageAdd />
+              }
+            ]
+          }
+        ]
+      },
+      {
+        path: "catalogs/generic-names-cat",
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "",
+            element: <GenericNamesPage />
+          },
+          {
+            path: "add",
+            element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
+            children: [
+              {
+                path: "",
+                element: <GenericNamesPageAdd />
+              }
+            ]
+          },
+          {
+            path: "edit/:id",
+            element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+            children: [
+              {
+                path: "",
+                element: <GenericNamesPageAdd />
+              }
+            ]
+          }
+        ]
+      },
+      {
+        path: "catalogs/commercial-names-cat",
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "",
+            element: <CommercialNamesPage />
+          },
+          {
+            path: "add",
+            element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
+            children: [
+              {
+                path: "",
+                element: <CommercialNamesPageAdd />
+              }
+            ]
+          },
+          {
+            path: "edit/:id",
+            element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+            children: [
+              {
+                path: "",
+                element: <CommercialNamesPageAdd />
+              }
+            ]
+          }
+        ]
+      },
+      {
+        path: "catalogs/pharmaceutical-forms-cat",
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "",
+            element: <PharmaceuticalFormsPage />
+          },
+          {
+            path: "add",
+            element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
+            children: [
+              {
+                path: "",
+                element: <PharmaceuticalFormsPageAdd />
+              }
+            ]
+          },
+          {
+            path: "edit/:id",
+            element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+            children: [
+              {
+                path: "",
+                element: <PharmaceuticalFormsPageAdd />
+              }
+            ]
+          }
+        ]
+      },
     ]
   }
 
