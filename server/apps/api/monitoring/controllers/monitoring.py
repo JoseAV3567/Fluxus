@@ -3,6 +3,8 @@ import os
 import tempfile
 import pandas as pd
 from datetime import date, timedelta
+from drf_spectacular.utils import extend_schema, OpenApiParameter
+from drf_spectacular.types import OpenApiTypes
 
 from rest_framework.response import Response
 from rest_framework.decorators import action
@@ -139,6 +141,16 @@ class TemperatureHumidityController(GenericViewSet):
                 status=400,
             )
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name="location",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.PATH,
+                description="Nombre de la ubicación para filtrar los registros",
+            )
+        ]
+    )
     @action(
         detail=False,
         methods=["GET"],

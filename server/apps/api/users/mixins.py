@@ -141,28 +141,31 @@ class UserBehaviorMixin:
         delta = expiration_date - timezone.now()
         return max(delta.days, 0)
 
-    # -*- Actualiza la contraseña validando que no se repitan las últimas 5 -*-
     def set_password(self, raw_password, check_history=True):
         password_history_model = apps.get_model("users", "PasswordHistory")
 
         if check_history and self.pk:
+            # 1. Verificar si es la contraseña actual
+            if self.password and check_password(raw_password, self.password):
+                super().set_password(raw_password)
+                self.password_last_changed = timezone.now()
+                return  # Salimos para no ejecutar la lógica de historial ni el error
+
+            # 2. Verificar contra el historial de las últimas 5
             recent_history = password_history_model.objects.filter(user=self).order_by(
                 "-date_created"
             )[:5]
-            if self.password and check_password(raw_password, self.password):
-                raise ValidationError(
-                    _("No puedes utilizar tu contraseña actual nuevamente.")
-                )
             for entry in recent_history:
                 if check_password(raw_password, entry.password):
                     raise ValidationError(
                         _("Esta contraseña ya fue utilizada recientemente.")
                     )
 
+        # 3. Guardar en el historial solo si es una contraseña NUEVA
         if self.pk and self.password:
             password_history_model.objects.create(user=self, password=self.password)
 
-        # -*- Mantenimiento del historial: conserva solo los últimos 5 registros -*-
+        # 4. Limpieza de historial (mantener solo 5)
         if self.pk:
             last_five_ids = (
                 password_history_model.objects.filter(user=self)

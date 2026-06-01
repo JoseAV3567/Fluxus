@@ -14,7 +14,7 @@ export const MonitoringApiSlice = apiSliceWithRefresh.injectEndpoints({
         url: "/humidity-temperature/download-report-by-date/",
         params,
         method: "GET",
-        responseType: "blob", // <--- AHORA SÍ LO VA A RESPETAR
+        responseType: "blob",
       }),
     }),
   }),

@@ -6,20 +6,14 @@ import { z } from "zod"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
+// Importamos FormInput en lugar del Input normal
+import { FormInput } from "@/components/ui/input"
+import { Form } from "@/components/ui/form"
 
 import { useLoginMutation } from '@/services/auth.services';
 import { useDispatch } from "react-redux"
 import { setCredentials } from "@/app/states/auth"
-import { useNavigate, Link } from "react-router-dom" // Añadimos Link para navegación interna
+import { useNavigate, Link } from "react-router-dom"
 
 import fluxusLogo from "@/assets/fluxus_logo.jpg"
 import fluxusLogoF from "@/assets/fluxus_logo_f.png"
@@ -104,53 +98,34 @@ export function LoginForm1({
                   </p>
                 </div>
 
-                <div className="grid gap-3">
-                  <FormField
+                {/* --- INPUTS REFACTORIZADOS CON FORMINPUT --- */}
+                <div className="grid gap-4">
+                  <FormInput
                     control={form.control}
                     name="username"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="text-zinc-900 dark:text-zinc-200">Usuario</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="text"
-                            placeholder="USUARIO"
-                            className="bg-transparent dark:border-zinc-700 dark:text-white"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
+                    label="Usuario"
+                    placeholder="USUARIO"
+                    className="bg-transparent dark:border-zinc-700 dark:text-white"
                   />
-                </div>
 
-                <div className="grid gap-3">
-                  <FormField
-                    control={form.control}
-                    name="password"
-                    render={({ field }) => (
-                      <FormItem>
-                        <div className="flex items-center">
-                          <FormLabel className="text-zinc-900 dark:text-zinc-200">Contraseña</FormLabel>
-                          <Link
-                            to="/forgot-password"
-                            className="ml-auto text-sm underline-offset-2 hover:underline text-zinc-600 dark:text-zinc-400 hover:text-primary dark:hover:text-zinc-200"
-                          >
-                            ¿Olvidaste tu contraseña?
-                          </Link>
-                        </div>
-                        <FormControl>
-                          <Input
-                            type="password"
-                            className="bg-transparent dark:border-zinc-700 dark:text-white"
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <div className="grid gap-1">
+                    <FormInput
+                      control={form.control}
+                      name="password"
+                      label="Contraseña"
+                      type="password"
+                      placeholder="********"
+                      className="bg-transparent dark:border-zinc-700 dark:text-white"
+                    />
+                    <div className="flex justify-end mt-1">
+                      <Link
+                        to="/forgot-password"
+                        className="text-sm underline-offset-2 hover:underline text-zinc-600 dark:text-zinc-400 hover:text-primary dark:hover:text-zinc-200"
+                      >
+                        ¿Olvidaste tu contraseña?
+                      </Link>
+                    </div>
+                  </div>
                 </div>
 
                 {/* --- RENDERIZADO DEL ERROR Y OPCIÓN DE DESBLOQUEO --- */}
@@ -159,12 +134,10 @@ export function LoginForm1({
                     <p className="text-sm font-medium text-destructive text-center">
                       {form.formState.errors.root.message}
                     </p>
-                    {/* 💡 Si el error menciona que está bloqueada o suspendida, resaltamos el link */}
-
                   </div>
                 )}
 
-                <Button type="submit" className="w-full cursor-pointer" disabled={isLoading}>
+                <Button type="submit" className="w-full cursor-pointer mt-2" disabled={isLoading}>
                   {isLoading ? "Iniciando sesión..." : "Login"}
                 </Button>
 

@@ -18,7 +18,7 @@ from apps.base.mixins import AuditableModelMixin
 
 
 class Permission(AuditableModelMixin):
-    name = models.CharField(max_length=255, db_column="nombre")
+    name = models.CharField(max_length=255, db_column="nombre", unique=True)
     status = models.ForeignKey(
         Status,
         on_delete=models.PROTECT,
@@ -35,7 +35,7 @@ class Permission(AuditableModelMixin):
 
 
 class Role(AuditableModelMixin):
-    name = models.CharField(_("Name"), max_length=255, db_column="nombre")
+    name = models.CharField(_("Name"), max_length=255, db_column="nombre", unique=True)
     status = models.ForeignKey(
         Status,
         on_delete=models.PROTECT,
@@ -121,6 +121,20 @@ class User(AuditableModelMixin, UserBehaviorMixin, AbstractBaseUser, Permissions
         null=True,
         blank=True,
         db_column="fecha_ultimo_cambio_pass",
+    )
+    last_logout = models.DateTimeField(
+        _("Último cierre de sesión"),
+        null=True,
+        blank=True,
+        db_column="ultimo_cierre_sesion",
+    )
+
+    last_logout_type = models.CharField(
+        _("Tipo de cierre de sesión"),
+        max_length=50,
+        null=True,
+        blank=True,
+        db_column="tipo_cierre_sesion",
     )
 
     objects = UserManager()

@@ -62,19 +62,6 @@ class DepartmentController(GenericViewSet):
             status=400,
         )
 
-    def destroy(self, request, pk=None):
-        data = self.get_object(pk)
-        try:
-            data.delete()
-            return Response({"message": "Registro eliminado correctamente"})
-        except Exception:
-            return Response(
-                {
-                    "error": "No se puede eliminar el registro porque está siendo utilizado en algún lado"
-                },
-                status=400,
-            )
-
     def partial_update(self, request, pk):
         data = self.get_object(pk)
 

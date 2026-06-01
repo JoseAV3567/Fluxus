@@ -34,30 +34,6 @@ class TokenSerializer(TokenObtainPairSerializer):
 
         return token
 
-    def validate(self, attrs):
-        data = super(TokenObtainPairSerializer, self).validate(attrs)
-
-        refresh = self.get_token(self.user)
-        data["refresh"] = text_type(refresh)
-
-        roles = [
-            "ASPIRANTE",
-            "ASPIRANTE POSGRADO",
-            "ALUMNO",
-            "ALUMNO POSGRADO",
-            "DOCENTE",
-            "DOCENTE POSGRADO",
-        ]
-
-        if not self.user.roles.filter(name__in=roles):
-            new_token = refresh.access_token
-            new_token.set_exp(lifetime=ADMIN_LIFETIME)
-            data["access"] = text_type(new_token)
-        else:
-            data["access"] = text_type(refresh.access_token)
-
-        return data
-
 
 class UserCustomSerializer(ModelSerializer):
     roles = RoleSerializer(many=True, read_only=True)
