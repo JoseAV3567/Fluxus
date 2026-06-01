@@ -15,6 +15,11 @@ export const clientApiSlice = apiSliceWithRefresh.injectEndpoints({
         params,
       }),
     }),
+    getLastClientFolio: builder.query({
+      query: () => ({
+        url: "/client/last-folio/",
+      }),
+    }),
     getClientById: builder.query({
       query: (id) => ({
         url: `/client/${id}/`,
@@ -209,6 +214,7 @@ export const {
   usePostClientMutation,
   usePutClientMutation,
   useDeleteClientMutation,
+  useGetLastClientFolioQuery,
 
   // Client Contact
   useGetClientContactSelectQuery,

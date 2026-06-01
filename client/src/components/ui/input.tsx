@@ -43,6 +43,7 @@ interface FormInputProps extends React.ComponentProps<"input"> {
   required?: boolean;
   isIdLookup?: boolean; 
   onAsyncIdSearch?: (id: string) => Promise<Option | null>; 
+  numbersOnly?: boolean; 
 }
 
 function FormInput({
@@ -59,6 +60,7 @@ function FormInput({
   disabled,
   isIdLookup,
   onAsyncIdSearch,
+  numbersOnly, // <-- LO EXTRAEMOS AQUÍ
   ...props
 }: FormInputProps) {
   const [isOpen, setIsOpen] = React.useState(false);
@@ -167,24 +169,24 @@ function FormInput({
               {isIdLookup ? (
                 <div className="relative">
                   <Input
+                    placeholder={placeholder || "INGRESA EL ID Y PRESIONA ENTER..."}
+                    disabled={disabled || isSearchingLookup}
+                    {...props}
                     {...field}
                     value={lookupDisplayVal}
                     onChange={(e) => {
-                      setLookupDisplayVal(e.target.value.toUpperCase());
-                      // Si el usuario edita el texto, borramos el id del formulario
+                      let val = e.target.value.toUpperCase();
+                      if (numbersOnly) val = val.replace(/[^0-9]/g, '');
+                      setLookupDisplayVal(val);
                       if (field.value) field.onChange(""); 
                     }}
                     onKeyDown={handleLookupKeyDown}
-                    placeholder={placeholder || "INGRESA EL ID Y PRESIONA ENTER..."}
-                    disabled={disabled || isSearchingLookup}
-                    // Agregamos pr-20 para que el texto no se cruce con el ícono de Enter
                     className={cn("uppercase pr-20", isSearchingLookup && "opacity-70")}
                     autoComplete="off"
                   />
                   {isSearchingLookup && (
                     <Loader2 className="absolute right-3 top-2.5 h-4 w-4 animate-spin text-muted-foreground" />
                   )}
-                  {/* Aquí está el ícono de nuevo. Aparece siempre que no esté buscando y no haya un valor seleccionado */}
                   {!isSearchingLookup && !field.value && (
                     <div className="pointer-events-none absolute right-2 top-2 flex h-5 items-center rounded border bg-muted px-1.5 text-[10px] font-medium text-muted-foreground opacity-50 transition-opacity">
                       ENTER ↵
@@ -298,9 +300,15 @@ function FormInput({
                 <Textarea
                   placeholder={placeholder?.toUpperCase()}
                   disabled={disabled}
+                  {...props}
                   {...field}
                   value={field.value?.toString().toUpperCase() || ""}
-                  onChange={(e) => field.onChange(e.target.value.toUpperCase())}
+                  onChange={(e) => {
+                    let val = e.target.value.toUpperCase();
+                    // Lógica para números en Textarea (por si se necesita)
+                    if (numbersOnly) val = val.replace(/[^0-9]/g, '');
+                    field.onChange(val);
+                  }}
                   className={cn("uppercase min-h-[80px] w-full bg-background box-border")}
                 />
               ) : (
@@ -308,10 +316,15 @@ function FormInput({
                   type={type}
                   placeholder={placeholder?.toUpperCase()}
                   disabled={disabled}
+                  {...props}
                   {...field}
                   value={isPassword ? (field.value || "") : (field.value?.toString().toUpperCase() || "")}
                   onChange={(e) => {
-                    const val = isPassword ? e.target.value : e.target.value.toUpperCase();
+                    let val = isPassword ? e.target.value : e.target.value.toUpperCase();
+                    // <-- AQUÍ APLICAMOS EL FILTRO
+                    if (numbersOnly) {
+                      val = val.replace(/[^0-9]/g, '');
+                    }
                     field.onChange(val);
                   }}
                   className={cn(!isPassword && "uppercase", "w-full")}

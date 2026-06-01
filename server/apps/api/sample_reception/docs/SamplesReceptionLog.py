@@ -1,12 +1,16 @@
 import openpyxl
+from openpyxl.styles import Font
 import tempfile
+from io import BytesIO
+from openpyxl.drawing.image import Image as ExcelImage
 from pathlib import Path
 from django.utils.timezone import localtime
+
 from ..models import SampleReceptionLog
 
 
-def generate_excel_by_id(report_id):
-    archivo_plantilla = (
+def generate_excel_by_date_range(start_date, end_date):
+    template_file = (
         Path(__file__).resolve().parent.parent / "templates" / "FA3GT061.xlsx"
     )
 
@@ -15,147 +19,196 @@ def generate_excel_by_id(report_id):
     temp_file.close()
 
     try:
-        log = SampleReceptionLog.objects.prefetch_related("samples").get(pk=report_id)
-        muestras = log.samples.all()
+        logs = (
+            SampleReceptionLog.objects.prefetch_related("samples")
+            .filter(reception_datetime__date__range=[start_date, end_date])
+            .order_by("reception_datetime")
+        )
 
-        workbook = openpyxl.load_workbook(str(archivo_plantilla))
-        hoja = workbook.active
+        if not logs.exists():
+            return None
 
-        # Iniciamos en la fila 3 (primer registro de "Sí")
-        fila_actual = 3
+        data_rows = []
 
-        def asignar_valor(columna, valor, fila):
-            celda = f"{columna}{fila}"
+        months = {
+            1: "Ene",
+            2: "Feb",
+            3: "Mar",
+            4: "Abr",
+            5: "May",
+            6: "Jun",
+            7: "Jul",
+            8: "Ago",
+            9: "Sep",
+            10: "Oct",
+            11: "Nov",
+            12: "Dic",
+        }
+
+        for log in logs:
+            if log.reception_datetime:
+                dt = localtime(log.reception_datetime)
+                date_time = (
+                    f"{dt.day:02d}/{months[dt.month]}/{str(dt.year)[-2:]}"
+                    f"\n{dt.strftime('%H:%M')}"
+                )
+            else:
+                date_time = "S/F"
+
+            receiver = log.receiving_user or "S/R"
+            delivering = log.delivering_user or "S/E"
+
+            client_str = (
+                str(log.client).replace(" - ", "\n")
+                if " - " in str(log.client)
+                else str(log.client)
+            )
+
+            samples_list = log.samples.all()
+
+            if not samples_list.exists():
+                full_notes = "Folio: S/F"
+
+                if log.Category:
+                    full_notes += f"\nDestino: {log.Category}"
+
+                if log.notes:
+                    full_notes += f"\nNotas: {log.notes}"
+
+                data_rows.append(
+                    {
+                        "date_time": date_time,
+                        "client_str": client_str,
+                        "sample_description": "Sin muestras registradas",
+                        "delivering_user": delivering,
+                        "receiver": receiver,
+                        "full_notes": full_notes,
+                        "analysis_request": log.analysis_request,
+                        "send_email": log.send_email,
+                        "match_data": False,
+                    }
+                )
+            else:
+                for sample in samples_list:
+                    qty = (
+                        int(sample.quantity)
+                        if sample.quantity == int(sample.quantity)
+                        else sample.quantity
+                    )
+
+                    pharm_form = (
+                        sample.pharmaceutical_form.name
+                        if sample.pharmaceutical_form
+                        else "S/F"
+                    )
+
+                    sample_description = (
+                        f"{sample.generic_name}, {sample.dose}, {pharm_form}, "
+                        f"lote: {sample.batch}, {qty} {sample.unit}"
+                    )
+
+                    full_notes = f"Folio: {sample.folio}"
+
+                    if log.Category:
+                        full_notes += f"\nDestino: {log.Category}"
+
+                    if log.notes:
+                        full_notes += f"\nGeneral: {log.notes}"
+
+                    if sample.notes:
+                        full_notes += f"\nMuestra: {sample.notes}"
+
+                    data_rows.append(
+                        {
+                            "date_time": date_time,
+                            "client_str": client_str,
+                            "sample_description": sample_description,
+                            "delivering_user": delivering,
+                            "receiver": receiver,
+                            "full_notes": full_notes,
+                            "analysis_request": log.analysis_request,
+                            "send_email": log.send_email,
+                            "match_data": True,
+                        }
+                    )
+
+        workbook = openpyxl.load_workbook(str(template_file))
+        base_sheet = workbook.active
+        base_sheet.title = "Pág 1"
+
+        needed_pages = max(1, (len(data_rows) + 9) // 10)
+        sheets = [base_sheet]
+
+        for i in range(1, needed_pages):
+            new_sheet = workbook.copy_worksheet(base_sheet)
+            new_sheet.title = f"Pág {i + 1}"
+
+            for image in base_sheet._images:
+                if hasattr(image.ref, "getvalue"):
+                    img_bytes = image.ref.getvalue()
+                else:
+                    image.ref.seek(0)
+                    img_bytes = image.ref.read()
+                    image.ref.seek(0)
+
+                new_image = ExcelImage(BytesIO(img_bytes))
+                new_image.width = image.width
+                new_image.height = image.height
+                new_sheet.add_image(new_image, image.anchor)
+
+            sheets.append(new_sheet)
+
+        arial_9_font = Font(name="Arial", size=9)
+
+        def assign_value(active_sheet, column, value, row):
+            cell = f"{column}{row}"
+
             try:
-                hoja[celda] = valor
+                active_sheet[cell] = value
+                active_sheet[cell].font = arial_9_font
             except AttributeError as e:
                 if "MergedCell" in str(e):
-                    print(
-                        f"⚠️ Aviso: La celda {celda} está combinada, se omitió su escritura."
-                    )
+                    print(f"⚠️ Aviso: La celda {cell} está combinada.")
                 else:
                     raise e
 
-        # --- Formateo idéntico al documento físico ---
+        for page_idx, current_sheet in enumerate(sheets):
+            start_idx = page_idx * 10
+            end_idx = start_idx + 10
+            chunk = data_rows[start_idx:end_idx]
 
-        # 1. Fecha y Hora (Ej: 28/abr/26 \n 10:08)
-        meses = {
-            1: "ene",
-            2: "feb",
-            3: "mar",
-            4: "abr",
-            5: "may",
-            6: "jun",
-            7: "jul",
-            8: "ago",
-            9: "sep",
-            10: "oct",
-            11: "nov",
-            12: "dic",
-        }
+            current_row = 3
 
-        if log.reception_datetime:
-            dt = localtime(log.reception_datetime)
-            fecha_hora = f"{dt.day:02d}/{meses[dt.month]}/{str(dt.year)[-2:]}\n{dt.strftime('%H:%M')}"
-        else:
-            fecha_hora = "S/F"
-
-        # 2. Determinar quién recibe
-        receptor = log.receiving_user or ""
-        if not receptor:
-            if log.receiving_client:
-                receptor = str(log.receiving_client)
-            elif log.receiving_courier:
-                receptor = log.receiving_courier
-
-        # 3. Formateo de Cliente (Si tiene "ID - Nombre", lo partimos en dos líneas)
-        cliente_str = (
-            str(log.client).replace(" - ", "\n")
-            if " - " in str(log.client)
-            else str(log.client)
-        )
-
-        # 4. Llenar el Excel
-        if not muestras.exists():
-            # Caso sin muestras registradas
-            asignar_valor("A", fecha_hora, fila_actual)
-            asignar_valor("B", cliente_str, fila_actual)
-
-            # Checkbox Solicitud Análisis
-            fila_solicitud = fila_actual if log.analysis_request else fila_actual + 1
-            asignar_valor("C", "X", fila_solicitud)
-
-            asignar_valor("D", "Sin muestras registradas", fila_actual)
-            asignar_valor(
-                "F", "X", fila_actual + 1
-            )  # Default 'No' coinciden si no hay muestra
-            asignar_valor("G", log.delivering_user, fila_actual)
-            asignar_valor("H", receptor, fila_actual)
-
-            # Checkbox Aviso al cliente
-            fila_aviso = fila_actual if log.send_email else fila_actual + 1
-            asignar_valor("I", "X", fila_aviso)
-
-            asignar_valor(
-                "J", f"{log.folio}\n{log.notes or 'Sin observaciones'}", fila_actual
-            )
-
-        else:
-            # Iterar sobre las muestras
-            for muestra in muestras:
-                # Formato de Muestra: genérico, dosis, forma, \n lote: X, cant unidad
-                # Quitamos decimales a la cantidad si es un entero (ej: 5.00 -> 5)
-                cant = (
-                    int(muestra.quantity)
-                    if muestra.quantity == int(muestra.quantity)
-                    else muestra.quantity
+            for data in chunk:
+                assign_value(current_sheet, "A", data["date_time"], current_row)
+                assign_value(current_sheet, "B", data["client_str"], current_row)
+                assign_value(
+                    current_sheet, "D", data["sample_description"], current_row
                 )
-                descripcion_muestra = f"{muestra.generic_name}, {muestra.dose}, {muestra.pharmaceutical_form},\nlote: {muestra.batch}, {cant} {muestra.unit}"
+                assign_value(current_sheet, "G", data["delivering_user"], current_row)
+                assign_value(current_sheet, "H", data["receiver"], current_row)
+                assign_value(current_sheet, "J", data["full_notes"], current_row)
 
-                # Notas para la columna J
-                notas_completas = f"{log.folio}"
-                if log.notes:
-                    notas_completas += f"\n{log.notes}"
-                if muestra.notes:
-                    notas_completas += f"\nMuestra: {muestra.notes}"
-
-                # --- Asignación de Valores ---
-
-                # Celdas combinadas (Siempre a fila_actual)
-                asignar_valor("A", fecha_hora, fila_actual)
-                asignar_valor("B", cliente_str, fila_actual)
-                asignar_valor("D", descripcion_muestra, fila_actual)
-                asignar_valor("G", log.delivering_user, fila_actual)
-                asignar_valor("H", receptor, fila_actual)
-                asignar_valor("J", notas_completas, fila_actual)
-
-                # Checkboxes (Decidimos si va en la fila superior "Sí" o inferior "No")
-
-                # Col C: Solicitud de análisis
-                fila_solicitud = (
-                    fila_actual if log.analysis_request else fila_actual + 1
+                request_row = (
+                    current_row if data["analysis_request"] else current_row + 1
                 )
-                asignar_valor("C", "X", fila_solicitud)
+                assign_value(current_sheet, "C", "X", request_row)
 
-                # Col F: Coinciden Datos (Por defecto marcamos "Sí" en fila_actual)
-                asignar_valor("F", "X", fila_actual)
+                match_row = current_row if data["match_data"] else current_row + 1
+                assign_value(current_sheet, "F", "X", match_row)
 
-                # Col I: Aviso al cliente
-                fila_aviso = fila_actual if log.send_email else fila_actual + 1
-                asignar_valor("I", "X", fila_aviso)
+                notice_row = current_row if data["send_email"] else current_row + 1
+                assign_value(current_sheet, "I", "X", notice_row)
 
-                # Avanzamos DOS filas para brincar al siguiente bloque de registro
-                fila_actual += 2
+                current_row += 2
 
         workbook.save(temp_output_path)
         return temp_output_path
 
-    except SampleReceptionLog.DoesNotExist:
-        print(f"❌ Error: No se encontró la bitácora de recepción con ID {report_id}.")
-        return None
     except FileNotFoundError:
-        print(f"❌ Error: No se encuentra '{archivo_plantilla}'.")
+        print(f"❌ Error: No se encuentra '{template_file}'.")
         return None
+
     except Exception as e:
         print(f"❌ Error inesperado: {e}")
         return None

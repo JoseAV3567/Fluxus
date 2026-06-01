@@ -16,7 +16,7 @@ class ClientSelectSerializer(ModelSerializer):
     def to_representation(self, instance: Client):
         return {
             "label": instance.name,
-            "value": instance.pk,
+            "value": instance.folio,
         }
 
     class Meta:

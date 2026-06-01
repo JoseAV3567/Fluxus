@@ -7,14 +7,12 @@ from .models import (
     GenericName,
     CommercialName,
     SampleClassification,
-    SampleDetail,
     PharmaceuticalForm,
     ReceptionRegistry,
     Area,
     Category,
     SampleType,
     Determination,
-    Specification,
     ReferenceMethod,
     TestAssignment,
 )
@@ -26,14 +24,6 @@ class ClientAdmin(ModelAdmin):
     list_display = ("name", "phone", "email", "category", "status")
     search_fields = ("name", "email", "phone")
     list_filter = ("status", "category")
-
-
-@admin.register(SampleDetail)
-class SampleDetailAdmin(ModelAdmin):
-    list_display = ("generic_name", "classification")
-    search_fields = ("generic_name", "classification")
-    list_filter = ("generic_name", "classification")
-
 
 @admin.register(ReceptionRegistry)
 class ReceptionRegistryAdmin(ModelAdmin):

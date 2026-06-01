@@ -14,7 +14,7 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { showErrorAlert } from "@/components/ui/alerts"
 
 // Importamos el modal
-import { ChangePasswordModal } from "@/components/modals/change-password" // Ajusta la ruta a tu proyecto
+import { ChangePasswordModal } from "@/components/modals/change-password" 
 
 interface BaseLayoutProps {
   children: React.ReactNode
@@ -42,7 +42,7 @@ export function BaseLayout({ children, title, description }: BaseLayoutProps) {
         "Aviso de Seguridad",
         `Tu contraseña expira en ${passwordExpiration.days} ${passwordExpiration.days === 1 ? 'día' : 'días'} y ${passwordExpiration.hours} horas. Te recomendamos cambiarla desde tu perfil para evitar perder acceso.`
       )
-      setHasShownWarning(true) // Marcamos para que no vuelva a salir hasta recargar la app
+      setHasShownWarning(true)
     }
   }, [showExpirationWarning, hasShownWarning, passwordExpiration])
 
@@ -94,7 +94,6 @@ export function BaseLayout({ children, title, description }: BaseLayoutProps) {
           <SidebarInset>
             <SiteHeader />
 
-            {/* 💡 EL HTML DEL BANNER FUE ELIMINADO */}
 
             <div className="flex flex-1 flex-col">
               <div className="@container/main flex flex-1 flex-col gap-2">

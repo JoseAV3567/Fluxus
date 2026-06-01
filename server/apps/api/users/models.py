@@ -122,6 +122,20 @@ class User(AuditableModelMixin, UserBehaviorMixin, AbstractBaseUser, Permissions
         blank=True,
         db_column="fecha_ultimo_cambio_pass",
     )
+    last_logout = models.DateTimeField(
+        _("Último cierre de sesión"),
+        null=True,
+        blank=True,
+        db_column="ultimo_cierre_sesion",
+    )
+
+    last_logout_type = models.CharField(
+        _("Tipo de cierre de sesión"),
+        max_length=50,
+        null=True,
+        blank=True,
+        db_column="tipo_cierre_sesion",
+    )
 
     objects = UserManager()
     USERNAME_FIELD = "username"

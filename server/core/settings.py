@@ -80,7 +80,7 @@ THIRD_APPS = [
 ]
 
 LOCAL_APPS = [
-    "apps.api.users",
+    "apps.api.users.apps.UsersConfig",
     "apps.api.roster",
     "apps.base",
     "apps.api.monitoring",

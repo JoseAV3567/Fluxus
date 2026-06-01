@@ -32,6 +32,22 @@ class PharmaceuticalFormController(GenericViewSet):
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
 
+    def update(self, request, pk=None):
+        data = self.get_object(pk)
+
+        serializer = self.get_serializer(data, data=request.data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"message": "Registro actualizado correctamente"})
+
+        return Response(
+            {
+                "error": "Error al actualizar el Registro",
+                "errors": serializer.errors,
+            },
+            status=400,
+        )
+
     def create(self, request):
         serializer = self.get_serializer(data=request.data)
         if serializer.is_valid():

@@ -20,7 +20,6 @@ export const NotificationApiSlice = apiSliceWithRefresh.injectEndpoints({
         url: `/notification/${id}/`,
       }),
     }),
-    // LO MOVIMOS AQUÍ: Al ser para obtener datos, debe ser un 'query'
     getNotificationByUser: builder.query({
       query: ({ id }) => ({
         url: `/notification/by-id/${id}/`,
@@ -52,7 +51,7 @@ export const {
   useGetNotificationSelectQuery,
   useGetNotificationQuery,
   useGetNotificationByIdQuery,
-  useGetNotificationByUserQuery, // <-- Exportamos el nuevo hook
+  useGetNotificationByUserQuery,
   useLazyGetNotificationByIdQuery,
   usePostNotificationMutation,
   usePutNotificationMutation,

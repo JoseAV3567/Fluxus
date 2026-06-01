@@ -4,7 +4,7 @@ const initialState = {
   user: null,
   token: null,
   isLogin: false,
-  passwordExpiration: null, // <-- Mantenemos la propiedad de duración
+  passwordExpiration: null,
 };
 
 const authSlice = createSlice({
@@ -16,7 +16,7 @@ const authSlice = createSlice({
       state.user = user;
       state.token = token;
       state.isLogin = true;
-      // Extraemos la información de expiración del objeto user
+
       state.passwordExpiration = user.password_expiration;
     },
     logOut: () => initialState,

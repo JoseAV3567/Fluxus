@@ -118,7 +118,7 @@ export default function Page() {
         ) : (
           <ChartAreaInteractive
             paginatedData={apiResponse?.data || []}
-            allData={chartResponse || []} // <--- AGRÉGALE EL ?.data
+            allData={chartResponse || []} 
             isLoading={isChartLoading || isLoading}
             title="Histórico de Temperatura y Humedad"
           />

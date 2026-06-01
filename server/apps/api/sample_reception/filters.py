@@ -16,7 +16,7 @@ class SampleReceptionLogFilter(filters.FilterSet):
     class Meta:
         model = SampleReceptionLog
         fields = [
-            "folio",
+            "client__name",
         ]
 
     @property
@@ -45,3 +45,55 @@ class PharmaceuticalFormFilter(filters.FilterSet):
     class Meta:
         model = PharmaceuticalForm
         fields = ["id", "name"]
+
+
+class SampleTypeFilter(filters.FilterSet):
+
+    class Meta:
+        model = SampleType
+        fields = ["id", "name", "description"]
+
+
+class AreasFilter(filters.FilterSet):
+
+    class Meta:
+        model = Area
+        fields = ["id", "name", "description"]
+
+
+class CategoriesFilter(filters.FilterSet):
+
+    class Meta:
+        model = Category
+        fields = ["id", "name", "description"]
+
+
+class ReferenceMethodFilter(filters.FilterSet):
+
+    class Meta:
+        model = ReferenceMethod
+        fields = [
+            "id",
+            "name",
+        ]
+
+
+class DeterminationsFilter(filters.FilterSet):
+
+    class Meta:
+        model = Determination
+        fields = [
+            "id",
+            "name",
+        ]
+
+
+class ClientPackagesFilter(filters.FilterSet):
+
+    class Meta:
+        model = ClientPackage
+        fields = [
+            "id",
+            "name",
+            "description",
+        ]

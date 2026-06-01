@@ -23,7 +23,7 @@ const DepartmentPageAdd = lazy(() => import('@/pages/catalogues-generic/departme
 const RosterPage = lazy(() => import('@/pages/catalogues-generic/employee/page'))
 const RosterPageAdd = lazy(() => import('@/pages/catalogues-generic/employee/pageAdd'))
 const AuditTrailPage = lazy(() => import('@/pages/tools/audittrail/page'))
-const PageHome = lazy(() => import('@/pages/tools/home/page'))
+const PageHome = lazy(() => import('@/pages/home/page'))
 const ClientsPage = lazy(() => import('@/pages/catalogues-generic/client/page'))
 const ClientsPageAdd = lazy(() => import('@/pages/catalogues-generic/client/pageAdd'))
 const SampleReceptionPage = lazy(() => import('@/pages/reception-samples/samples-reception-log/page'))
@@ -34,6 +34,21 @@ const CommercialNamesPage = lazy(() => import('@/pages/reception-samples/catalog
 const CommercialNamesPageAdd = lazy(() => import('@/pages/reception-samples/catalogues/commercial-names/pageAdd'))
 const PharmaceuticalFormsPage = lazy(() => import('@/pages/reception-samples/catalogues/pharmaceutical-forms/page'))
 const PharmaceuticalFormsPageAdd = lazy(() => import('@/pages/reception-samples/catalogues/pharmaceutical-forms/pageAdd'))
+const SamplesTypePage = lazy(() => import('@/pages/reception-samples/catalogues/samples-type/page'))
+const SamplesTypePageAdd = lazy(() => import('@/pages/reception-samples/catalogues/samples-type/pageAdd'))
+const AreasPage = lazy(() => import('@/pages/reception-samples/catalogues/areas/page'))
+const AreasPageAdd = lazy(() => import('@/pages/reception-samples/catalogues/areas/pageAdd'))
+const CategoryPage = lazy(() => import('@/pages/reception-samples/catalogues/category/page'))
+const CategoryPageAdd = lazy(() => import('@/pages/reception-samples/catalogues/category/pageAdd'))
+const DeterminationsPage = lazy(() => import('@/pages/reception-samples/catalogues/determination/page'))
+const DeterminationsPageAdd = lazy(() => import('@/pages/reception-samples/catalogues/determination/pageAdd'))
+const ReferenceMethodsPage = lazy(() => import('@/pages/reception-samples/catalogues/reference-methods/page'))
+const ReferenceMethodsPageAdd = lazy(() => import('@/pages/reception-samples/catalogues/reference-methods/pageAdd'))
+const SpecificationsPage = lazy(() => import('@/pages/reception-samples/catalogues/specifications/page'))
+const SpecificationsPageAdd = lazy(() => import('@/pages/reception-samples/catalogues/specifications/pageAdd'))
+const TestPackagesPage = lazy(() => import('@/pages/test-packages/page'))
+const TestPackagesPageAdd = lazy(() => import('@/pages/test-packages/pageAdd'))
+
 export interface RouteConfig {
   path: string
   element: React.ReactNode
@@ -465,6 +480,220 @@ export const routes: RouteConfig[] = [
           }
         ]
       },
+      {
+        path: "catalogs/samples-type-cat",
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "",
+            element: <SamplesTypePage />
+          },
+          {
+            path: "add",
+            element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
+            children: [
+              {
+                path: "",
+                element: <SamplesTypePageAdd />
+              }
+            ]
+          },
+          {
+            path: "edit/:id",
+            element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+            children: [
+              {
+                path: "",
+                element: <SamplesTypePageAdd />
+              }
+            ]
+          }
+        ]
+      },
+      {
+        path: "catalogs/areas-cat",
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "",
+            element: <AreasPage />
+          },
+          {
+            path: "add",
+            element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
+            children: [
+              {
+                path: "",
+                element: <AreasPageAdd />
+              }
+            ]
+          },
+          {
+            path: "edit/:id",
+            element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+            children: [
+              {
+                path: "",
+                element: <AreasPageAdd />
+              }
+            ]
+          }
+        ]
+      },
+      {
+        path: "catalogs/categories-cat",
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "",
+            element: <CategoryPage />
+          },
+          {
+            path: "add",
+            element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
+            children: [
+              {
+                path: "",
+                element: <CategoryPageAdd />
+              }
+            ]
+          },
+          {
+            path: "edit/:id",
+            element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+            children: [
+              {
+                path: "",
+                element: <CategoryPageAdd />
+              }
+            ]
+          }
+        ]
+      },
+      {
+        path: "catalogs/determinations-cat",
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "",
+            element: <DeterminationsPage />
+          },
+          {
+            path: "add",
+            element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
+            children: [
+              {
+                path: "",
+                element: <DeterminationsPageAdd />
+              }
+            ]
+          },
+          {
+            path: "edit/:id",
+            element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+            children: [
+              {
+                path: "",
+                element: <DeterminationsPageAdd />
+              }
+            ]
+          }
+        ]
+      },
+      {
+        path: "catalogs/reference-methods-cat",
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "",
+            element: <ReferenceMethodsPage />
+          },
+          {
+            path: "add",
+            element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
+            children: [
+              {
+                path: "",
+                element: <ReferenceMethodsPageAdd />
+              }
+            ]
+          },
+          {
+            path: "edit/:id",
+            element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+            children: [
+              {
+                path: "",
+                element: <ReferenceMethodsPageAdd />
+              }
+            ]
+          }
+        ]
+      },
+      {
+        path: "catalogs/specifications-cat",
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "",
+            element: <SpecificationsPage />
+          },
+          {
+            path: "add",
+            element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
+            children: [
+              {
+                path: "",
+                element: <SpecificationsPageAdd />
+              }
+            ]
+          },
+          {
+            path: "edit/:id",
+            element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+            children: [
+              {
+                path: "",
+                element: <SpecificationsPageAdd />
+              }
+            ]
+          }
+        ]
+      },
+      {
+        path: "client-packages",
+        element: <ProtectedRoute allowedPermissions={['LECTURA']} />,
+        children: [
+          {
+            path: "",
+            element: <TestPackagesPage />
+          },
+          {
+            path: "add",
+            element: <ProtectedRoute allowedPermissions={['AGREGAR']} />,
+            children: [
+              {
+                path: "",
+                element: <TestPackagesPageAdd />
+              }
+            ]
+          },
+          {
+            path: "edit/:id",
+            element: <ProtectedRoute allowedPermissions={['ESCRITURA']} />,
+            children: [
+              {
+                path: "",
+                element: <TestPackagesPageAdd />
+              }
+            ]
+          }
+        ]
+      },
+
+
+
+
     ]
   }
 

@@ -2,10 +2,9 @@ from django.db import models
 from apps.base.mixins import AuditableModelMixin
 from apps.base.models import *
 from apps.api.client.models import *
-from django.conf import settings
 from django.db import models
-from django.core.exceptions import ValidationError
 from django.db.models import Q
+from django.utils import timezone
 
 
 class GenericName(AuditableModelMixin):
@@ -44,29 +43,6 @@ class SampleClassification(AuditableModelMixin):
         return self.name
 
 
-# TODO: elimnar modelo no es ncesario al usar paquetes de muestras resulta redundante
-class SampleDetail(AuditableModelMixin):
-    generic_name = models.ForeignKey(
-        GenericName, on_delete=models.RESTRICT, db_column="id_nombre_generico"
-    )
-    commercial_name = models.ForeignKey(
-        CommercialName, on_delete=models.RESTRICT, db_column="id_nombre_comercial"
-    )
-    classification = models.ForeignKey(
-        SampleClassification,
-        on_delete=models.RESTRICT,
-        db_column="id_clasificacion_muestra",
-    )
-
-    class Meta:
-        db_table = "FLUXUS_DET_MUESTRAS"
-        verbose_name = "Detalle de Muestra"
-        verbose_name_plural = "Detalles de Muestras"
-
-    def __str__(self):
-        return f"{self.generic_name} - {self.commercial_name}"
-
-
 class PharmaceuticalForm(AuditableModelMixin):
     name = models.CharField(max_length=100, verbose_name="Nombre", db_column="nombre")
 
@@ -83,7 +59,6 @@ class ReceptionRegistry(AuditableModelMixin):
     client_sample = models.ForeignKey(
         ClientSample, on_delete=models.RESTRICT, db_column="id_cliente_muestra"
     )
-    # batch = models.CharField(max_length=100, verbose_name="Lote", db_column="lote")
     quantity = models.DecimalField(
         max_digits=10, decimal_places=2, verbose_name="Cantidad", db_column="cantidad"
     )
@@ -125,9 +100,6 @@ class ReceptionRegistry(AuditableModelMixin):
     )
     pharmaceutical_form = models.ForeignKey(
         PharmaceuticalForm, on_delete=models.RESTRICT, db_column="id_forma_farmaceutica"
-    )
-    sample = models.ForeignKey(
-        SampleDetail, on_delete=models.RESTRICT, db_column="id_muestra"
     )
     status = models.ForeignKey(
         Status, on_delete=models.RESTRICT, db_column="id_estatus"
@@ -188,10 +160,12 @@ class SampleType(AuditableModelMixin):
 
 
 class Determination(AuditableModelMixin):
-    name = models.CharField(max_length=200, verbose_name="Nombre", db_column="nombre")
-    status = models.ForeignKey(
-        Status, on_delete=models.RESTRICT, db_column="id_estatus"
+    name = models.CharField(max_length=600, verbose_name="Nombre", db_column="nombre")
+    type = models.CharField(max_length=100, verbose_name="Tipo", db_column="tipo")
+    description = models.TextField(
+        blank=True, null=True, verbose_name="Descripción", db_column="descripcion"
     )
+    rangue = models.CharField(max_length=100, verbose_name="Rango", db_column="rango")
 
     class Meta:
         db_table = "FLUXUS_CAT_DETERMINACIONES"
@@ -202,21 +176,8 @@ class Determination(AuditableModelMixin):
         return self.name
 
 
-class Specification(AuditableModelMixin):
-    name = models.CharField(max_length=200, verbose_name="Nombre", db_column="nombre")
-    type = models.CharField(max_length=100, verbose_name="Tipo", db_column="tipo")
-
-    class Meta:
-        db_table = "FLUXUS_CAT_ESPESIFICACIONES"
-        verbose_name = "Especificación"
-        verbose_name_plural = "Especificaciones"
-
-    def __str__(self):
-        return self.name
-
-
 class ReferenceMethod(AuditableModelMixin):
-    name = models.CharField(max_length=200, verbose_name="Nombre", db_column="nombre")
+    name = models.CharField(max_length=600, verbose_name="Nombre", db_column="nombre")
     reference = models.CharField(
         max_length=200, verbose_name="Referencia", db_column="referencia"
     )
@@ -230,8 +191,22 @@ class ReferenceMethod(AuditableModelMixin):
     method_type = models.CharField(
         max_length=100, verbose_name="Tipo Método", db_column="tipo_metodo"
     )
-    specification = models.ForeignKey(
-        Specification, on_delete=models.RESTRICT, db_column="id_espesificacion"
+
+    determinations = models.ManyToManyField(
+        Determination,
+        related_name="reference_methods",
+        db_table="FLUXUS_REL_METODO_DETERMINACION",
+        verbose_name="Determinaciones",
+        blank=True,
+    )
+
+    client = models.ForeignKey(
+        Client,
+        on_delete=models.RESTRICT,
+        to_field="folio",
+        related_name="reference_methods",
+        verbose_name="Cliente (Dueño)",
+        db_column="folio_cliente",
     )
 
     class Meta:
@@ -282,25 +257,24 @@ class TestAssignment(AuditableModelMixin):
 
 
 class SampleReceptionLog(AuditableModelMixin):
-    folio = models.CharField(
-        max_length=50, unique=True, verbose_name="Folio", db_column="folio"
+    registration_datetime = models.DateTimeField(
+        verbose_name="Registro Fecha y Hora",
+        db_column="registro fecha_hora",
+        default=timezone.now,
     )
     reception_datetime = models.DateTimeField(
-        verbose_name="Fecha y Hora", db_column="fecha_hora"
+        verbose_name="Recepción Fecha y Hora",
+        db_column="recepcion fecha_hora",
+        default=timezone.now,
     )
-    client = models.ForeignKey(
-        Client, 
-        on_delete=models.RESTRICT,
-        related_name="sample_logs",
-        verbose_name="Cliente (Dueño)",
-        db_column="id_cliente",
+    Category = models.CharField(
+        max_length=100, verbose_name="Categoria", db_column="categoria"
     )
     analysis_request = models.BooleanField(
         default=False,
         verbose_name="Solicitud de Análisis Física",
         db_column="solicitud_analisis",
     )
-
     # --- Registro de Temperaturas ---
     temperature_1 = models.DecimalField(
         max_digits=5,
@@ -326,31 +300,19 @@ class SampleReceptionLog(AuditableModelMixin):
         verbose_name="Temperatura 3",
         db_column="temperatura_3",
     )
-    receiving_user = models.CharField(
-        max_length=200,
-        null=True,
-        blank=True,
-        verbose_name="Usuario que Recibe",
-        db_column="usuario_recibe",
-    )
-    receiving_client = models.ForeignKey(
+    client = models.ForeignKey(
         Client,
         on_delete=models.RESTRICT,
-        null=True,
-        blank=True,
-        related_name="self_received_logs",
-        verbose_name="Cliente que Recibe",
-        db_column="id_cliente_recibe",
+        to_field="folio",
+        related_name="sample_logs",
+        verbose_name="Cliente (Dueño)",
+        db_column="folio_cliente",
     )
-    receiving_courier = models.CharField(
-        max_length=150,
-        null=True,
-        blank=True,
-        verbose_name="Mensajería que Recibe",
-        db_column="mensajeria_recibe",
+    receiving_user = models.CharField(
+        max_length=200,
+        verbose_name="Usuario/Persona que Recibe",
+        db_column="usuario_recibe",
     )
-
-    # ESTE YA ERA TEXTO PLANO
     delivering_user = models.CharField(
         max_length=200,
         verbose_name="Usuario/Persona que Entrega",
@@ -362,8 +324,6 @@ class SampleReceptionLog(AuditableModelMixin):
         verbose_name="Notas Generales",
         db_column="notas_generales",
     )
-
-    # --- Registro de Correo Electrónico ---
     send_email = models.BooleanField(
         default=False,
         verbose_name="Enviar Correo de Confirmación",
@@ -389,10 +349,13 @@ class SampleReceptionLog(AuditableModelMixin):
         verbose_name_plural = "Bitácoras de Recepción"
 
     def __str__(self):
-        return f"{self.folio} - {self.client}"
+        return f"{self.client.name}"
 
 
 class ReceivedSample(AuditableModelMixin):
+    folio = models.CharField(
+        max_length=50, unique=True, verbose_name="Folio", db_column="folio"
+    )
     reception_log = models.ForeignKey(
         SampleReceptionLog,
         on_delete=models.CASCADE,
@@ -407,10 +370,8 @@ class ReceivedSample(AuditableModelMixin):
         verbose_name="Nombre Genérico",
         db_column="id_nombre_generico",
     )
-    pharmaceutical_form = models.CharField(
-        max_length=150,
-        verbose_name="Forma Farmacéutica",
-        db_column="forma_farmaceutica",
+    pharmaceutical_form = models.ForeignKey(
+        PharmaceuticalForm, on_delete=models.RESTRICT, db_column="id_forma_farmaceutica"
     )
     dose = models.CharField(
         max_length=100, verbose_name="Dosis / Concentración", db_column="dosis"
@@ -433,4 +394,263 @@ class ReceivedSample(AuditableModelMixin):
         verbose_name_plural = "Muestras Recibidas"
 
     def __str__(self):
-        return f"{self.generic_name} - Lote: {self.batch} (Folio: {self.reception_log.folio})"
+        return f"{self.generic_name} - Lote: {self.batch} (Folio: {self.reception_log.__str__()})"
+
+
+class ClientPackage(AuditableModelMixin):
+    client = models.ForeignKey(
+        Client,
+        on_delete=models.RESTRICT,
+        to_field="folio",
+        related_name="test_packages",
+        verbose_name="Cliente",
+        db_column="folio_cliente",
+    )
+    name = models.CharField(
+        max_length=255,
+        verbose_name="Nombre del paquete",
+        db_column="nombre",
+    )
+    description = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name="Descripción",
+        db_column="descripcion",
+    )
+    is_active = models.BooleanField(
+        default=True,
+        verbose_name="Activo",
+        db_column="activo",
+    )
+
+    class Meta:
+        db_table = "FLUXUS_PAQUETE_CLIENTE"
+        verbose_name = "Paquete de Cliente"
+        verbose_name_plural = "Paquetes de Clientes"
+
+    def __str__(self):
+        return f"{self.name} - {self.client}"
+
+
+class ClientPackageSample(AuditableModelMixin):
+    package = models.ForeignKey(
+        ClientPackage,
+        on_delete=models.CASCADE,
+        related_name="samples",
+        verbose_name="Paquete",
+        db_column="id_paquete",
+    )
+    sample = models.ForeignKey(
+        "ReceivedSample",
+        on_delete=models.RESTRICT,
+        related_name="package_samples",
+        verbose_name="Muestra",
+        db_column="id_muestra",
+    )
+
+    sample_folio = models.CharField(
+        max_length=50,
+        verbose_name="Folio de muestra",
+        db_column="folio_muestra",
+    )
+    sample_name = models.CharField(
+        max_length=255,
+        verbose_name="Nombre de muestra",
+        db_column="nombre_muestra",
+    )
+    sample_batch = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Lote",
+        db_column="lote_muestra",
+    )
+
+    class Meta:
+        db_table = "FLUXUS_PAQUETE_CLIENTE_MUESTRA"
+        verbose_name = "Muestra del Paquete"
+        verbose_name_plural = "Muestras del Paquete"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["package", "sample"],
+                name="unique_sample_per_client_package",
+            )
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.sample:
+            self.sample_folio = self.sample.folio
+            self.sample_name = str(self.sample.generic_name)
+            self.sample_batch = self.sample.batch
+
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.package.name} - {self.sample_folio}"
+
+
+class ClientPackageReferenceMethod(AuditableModelMixin):
+    package_sample = models.ForeignKey(
+        ClientPackageSample,
+        on_delete=models.CASCADE,
+        related_name="methods",
+        verbose_name="Muestra del paquete",
+        db_column="id_paquete_muestra",
+    )
+    reference_method = models.ForeignKey(
+        "ReferenceMethod",
+        on_delete=models.RESTRICT,
+        related_name="package_methods",
+        verbose_name="Método de referencia original",
+        db_column="id_metodo_referencia",
+    )
+
+    method_name = models.CharField(
+        max_length=600,
+        verbose_name="Nombre del método",
+        db_column="nombre_metodo",
+    )
+    method_code = models.CharField(
+        max_length=100,
+        verbose_name="Código del método",
+        db_column="codigo_metodo",
+    )
+    method_reference = models.CharField(
+        max_length=200,
+        verbose_name="Referencia",
+        db_column="referencia_metodo",
+    )
+    method_validity = models.CharField(
+        max_length=100,
+        verbose_name="Vigencia",
+        db_column="vigencia_metodo",
+    )
+    method_type = models.CharField(
+        max_length=100,
+        verbose_name="Tipo de método",
+        db_column="tipo_metodo",
+    )
+    notes = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name="Notas",
+        db_column="notas",
+    )
+
+    is_active = models.BooleanField(
+        default=True,
+        verbose_name="Activo en paquete",
+        db_column="activo",
+    )
+
+    class Meta:
+        db_table = "FLUXUS_PAQUETE_CLIENTE_METODO"
+        verbose_name = "Método del Paquete"
+        verbose_name_plural = "Métodos del Paquete"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["package_sample", "reference_method"],
+                name="unique_method_per_package_sample",
+            )
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.reference_method:
+            self.method_name = self.reference_method.name
+            self.method_code = self.reference_method.code
+            self.method_reference = self.reference_method.reference
+            self.method_validity = self.reference_method.validity
+            self.method_type = self.reference_method.method_type
+            self.notes = self.reference_method.notes
+
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.method_code} - {self.method_name}"
+
+
+class ClientPackageTest(AuditableModelMixin):
+    TEST_SOURCE_CHOICES = [
+        ("reference_method", "Método de referencia"),
+        ("custom", "Personalizada"),
+    ]
+
+    package_method = models.ForeignKey(
+        ClientPackageReferenceMethod,
+        on_delete=models.CASCADE,
+        related_name="tests",
+        verbose_name="Método del paquete",
+        db_column="id_paquete_metodo",
+    )
+    determination = models.ForeignKey(
+        "Determination",
+        on_delete=models.RESTRICT,
+        related_name="package_tests",
+        verbose_name="Determinación original",
+        db_column="id_determinacion",
+        null=True,
+        blank=True,
+    )
+
+    source = models.CharField(
+        max_length=50,
+        choices=TEST_SOURCE_CHOICES,
+        default="reference_method",
+        verbose_name="Origen",
+        db_column="origen",
+    )
+
+    test_name = models.CharField(
+        max_length=600,
+        verbose_name="Nombre de prueba",
+        db_column="nombre_prueba",
+    )
+    test_type = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Tipo",
+        db_column="tipo_prueba",
+    )
+    rangue = models.CharField(
+        max_length=100,
+        blank=True,
+        null=True,
+        verbose_name="Rango",
+        db_column="rango",
+    )
+    description = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name="Descripción",
+        db_column="descripcion",
+    )
+
+    is_active = models.BooleanField(
+        default=True,
+        verbose_name="Prueba activa en paquete",
+        db_column="activo",
+    )
+
+    class Meta:
+        db_table = "FLUXUS_PAQUETE_CLIENTE_PRUEBA"
+        verbose_name = "Prueba del Paquete"
+        verbose_name_plural = "Pruebas del Paquete"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["package_method", "determination"],
+                name="unique_determination_per_package_method",
+            )
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.determination and self.source == "reference_method":
+            self.test_name = self.determination.name
+            self.test_type = self.determination.type
+            self.rangue = self.determination.rangue
+            self.description = self.determination.description
+
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.test_name

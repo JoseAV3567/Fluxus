@@ -9,6 +9,9 @@ class Client(AuditableModelMixin):
     name = models.CharField(
         max_length=255, verbose_name="Nombre Cliente", db_column="nombre_cliente"
     )
+    folio = models.CharField(
+        max_length=50, unique=True, verbose_name="Folio", db_column="folio"
+    )
     status = models.ForeignKey(Status, on_delete=models.RESTRICT, db_column="estatus")
     phone = models.CharField(
         max_length=50,

@@ -74,3 +74,12 @@ class ClientController(GenericViewSet):
         queryset = self.filter_queryset(Client.objects.only("pk", "name"))
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
+
+    @action(detail=False, url_name="last-folio", methods=["get"], url_path="last-folio")
+    def last_folio(
+        self,
+        request,
+    ):
+        last_client = Client.objects.order_by("-id").first()
+        last_folio = last_client.folio if last_client else None
+        return Response({"folio": int(last_folio) + 1})

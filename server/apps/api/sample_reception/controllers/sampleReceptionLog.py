@@ -5,8 +5,18 @@ from apps.api.sample_reception.models import *
 from apps.api.sample_reception.serializers import *
 from apps.api.sample_reception.filters import *
 from rest_framework.decorators import action
-from apps.api.sample_reception.docs.SamplesReceptionLog import generate_excel_by_id
+from apps.api.sample_reception.docs.SamplesReceptionLog import (
+    generate_excel_by_date_range,
+)
 from django.http import FileResponse
+
+# --- NUEVAS IMPORTACIONES PARA EL CORREO ---
+from django.core.mail import send_mail
+from django.template.loader import render_to_string
+from django.utils.html import strip_tags
+from django.conf import settings
+
+# -------------------------------------------
 
 
 @extend_schema(tags=["Sample-Reception-Logs"])
@@ -15,6 +25,45 @@ class SampleReceptionLogController(GenericViewSet):
     filterset_class = SampleReceptionLogFilter
     search_fields = ["id", "sample__name"]
     serializers = {"default": SampleReceptionLogSerializer}
+
+    # --- MÉTODO PRIVADO PARA ENVIAR CORREO ---
+    def _check_and_send_email(self, instance):
+        # 1. Validar que tenga el check activo, que el cliente exista y tenga correo
+        if instance.send_email and instance.client and instance.client.email:
+
+            backend_url = getattr(settings, "BACKEND_URL", "http://localhost:8000")
+            logo_url = f"{backend_url}/media/logo/fluxus_logo_f.png"
+
+            # Asunto por defecto si lo dejaron vacío
+            subject = (
+                instance.email_subject
+                or f"Notificación de Bitácora - Folio {instance.folio}"
+            )
+
+            context = {
+                "client_name": instance.client.name,
+                "email_subject": subject,
+                "email_body": instance.email_body
+                or "Se ha registrado una actualización en su muestra.",
+                "logo_url": logo_url,
+            }
+
+            html_message = render_to_string(
+                "emails/reception_notification.html", context
+            )
+            plain_message = strip_tags(html_message)
+
+            try:
+                send_mail(
+                    subject=subject,
+                    message=plain_message,
+                    from_email=settings.EMAIL_HOST_USER,
+                    recipient_list=[instance.client.email],
+                    html_message=html_message,
+                    fail_silently=False,
+                )
+            except Exception as e:
+                print(f"Error al enviar correo a {instance.client.email}: {e}")
 
     def retrieve(self, request, pk=None):
         data = self.get_object(pk)
@@ -34,7 +83,11 @@ class SampleReceptionLogController(GenericViewSet):
     def create(self, request):
         serializer = self.get_serializer(data=request.data)
         if serializer.is_valid():
-            serializer.save()
+            instance = serializer.save()
+
+            # Llamamos al enviador de correos
+            self._check_and_send_email(instance)
+
             return Response(
                 {"message": "Registro creado correctamente", **serializer.data},
                 status=201,
@@ -80,34 +133,37 @@ class SampleReceptionLogController(GenericViewSet):
     @action(
         detail=False,
         methods=["GET"],
-        url_path=r"download-report-by-id/(?P<id_report>[^/.]+)",
-        url_name="download-report-by-id",
+        url_path="download-report-by-date",
+        url_name="download-report-by-date",
     )
-    def download_by_id(self, request, id_report=None):
+    def download_by_date(self, request):
+        start_date = request.query_params.get("start_date")
+        end_date = request.query_params.get("end_date")
 
-        if not id_report:
+        if not start_date or not end_date:
             return Response(
-                {"error": "Se requiere proporcionar un 'id' en los parámetros."},
+                {
+                    "error": "Se requiere 'start_date' y 'end_date' en los parámetros (ej. ?start_date=2026-05-01&end_date=2026-05-31)."
+                },
                 status=400,
             )
 
-        # -*- Delegación de lógica a servicio externo -*-
-        temp_output_path = generate_excel_by_id(id_report)
+        temp_output_path = generate_excel_by_date_range(start_date, end_date)
 
         if not temp_output_path:
             return Response(
-                {"error": "No se pudo generar el formato de recepción de muestras."},
-                status=500,
+                {
+                    "error": "No se encontraron registros en esas fechas o hubo un error al generar el archivo."
+                },
+                status=404,
             )
 
-        # -*- Retorno del archivo generado como descarga -*-
         excel_file = open(temp_output_path, "rb")
 
-        # -*- El nombre de descarga del archivo -*-
         response = FileResponse(
             excel_file,
             as_attachment=True,
-            filename=f"FA3-GT.061-J_Folio_{id_report}.xlsx",
+            filename=f"FA3-GT.061-J_Del_{start_date}_al_{end_date}.xlsx",
         )
 
         return response

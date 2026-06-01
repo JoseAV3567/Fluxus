@@ -1,15 +1,15 @@
 "use client"
 
 import type { Column, ColumnDef, Row } from "@tanstack/react-table"
-import { 
-  ArrowDown, 
-  ArrowUp, 
-  ChevronsUpDown, 
-  EyeOff, 
-  Pencil, 
-  EllipsisVertical, 
-  Check, 
-  FileText // <-- Nuevo icono agregado
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronsUpDown,
+  EyeOff,
+  Pencil,
+  EllipsisVertical,
+  Check,
+  X // <-- Nuevo icono agregado
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -63,9 +63,6 @@ export function DataTableColumnHeader<TData, TValue>({ column, title, className 
   )
 }
 
-// ==========================================
-// MENÚ DE ACCIONES PULIDO
-// ==========================================
 export function DataTableRowActions<TData>({ row }: { row: Row<TData> }) {
   const data = row.original as any
   const navigate = useNavigate()
@@ -84,35 +81,24 @@ export function DataTableRowActions<TData>({ row }: { row: Row<TData> }) {
           <span className="sr-only">Abrir menú de acciones</span>
         </Button>
       </DropdownMenuTrigger>
-      
+
       <DropdownMenuContent align="end" className="w-[220px]">
         {/* OPCIÓN 1: EDITAR */}
-        <DropdownMenuItem 
+        <DropdownMenuItem
           className="cursor-pointer"
           onClick={() => navigate(`/reception-samples/edit/${data.id}`)}
         >
           <Pencil className="mr-2 h-4 w-4 text-muted-foreground" />
           <span>Editar registro</span>
         </DropdownMenuItem>
-        
-        <DropdownMenuSeparator />
-        
-        {/* OPCIÓN 2: GENERAR FORMATO */}
-        <DropdownMenuItem 
-          className="cursor-pointer text-blue-600 focus:text-blue-700 focus:bg-blue-50 dark:focus:bg-blue-900/20"
-          onClick={handleGenerateFormat}
-        >
-          <FileText className="mr-2 h-4 w-4" />
-          <span className="font-medium">Generar formato de bitácora</span>
-        </DropdownMenuItem>
+
+
       </DropdownMenuContent>
     </DropdownMenu>
   )
 }
 
-// ==========================================
-// COLUMNAS
-// ==========================================
+
 export const columns: ColumnDef<any>[] = [
   {
     accessorKey: "id",
@@ -121,11 +107,18 @@ export const columns: ColumnDef<any>[] = [
     enableSorting: false, enableHiding: false,
   },
   {
-    accessorKey: "folio",
-    header: ({ column }) => <DataTableColumnHeader column={column} title="Folio" />,
+    accessorKey: "folios_list",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Folios" />,
     cell: ({ row }) => {
-      const val = row.getValue("folio") as string
-      return <div className="text-center w-full font-medium">{val || "N/A"}</div>
+      const val = row.getValue("folios_list") as string[]
+      if (!val || val.length === 0) {
+        return <div className="text-center w-full font-medium text-muted-foreground">N/A</div>
+      }
+      return (
+        <div className="text-center w-full font-medium">
+          {val.join(", ")}
+        </div>
+      )
     },
     filterFn: (row, id, value) => value.includes(row.getValue(id)),
   },
@@ -135,18 +128,18 @@ export const columns: ColumnDef<any>[] = [
     cell: ({ row }) => {
       const val = row.getValue("reception_datetime") as string
       // Formateo de fecha más limpio
-      const formattedDate = val 
-        ? new Date(val).toLocaleString('es-MX', { 
-            day: '2-digit', month: 'short', year: 'numeric', 
-            hour: '2-digit', minute: '2-digit' 
-          }) 
+      const formattedDate = val
+        ? new Date(val).toLocaleString('es-MX', {
+          day: '2-digit', month: 'short', year: 'numeric',
+          hour: '2-digit', minute: '2-digit'
+        })
         : "N/A"
       return <div className="text-center w-full">{formattedDate}</div>
     },
   },
   {
     accessorKey: "client",
-    header: ({ column }) => <DataTableColumnHeader column={column} title="Cliente" />,
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Folio de cliente" />,
     cell: ({ row }) => {
       const val = row.getValue("client") as any
       const displayValue = typeof val === 'object' && val !== null ? val.name : val
@@ -170,9 +163,11 @@ export const columns: ColumnDef<any>[] = [
             </div>
           ) : (
             <div
-              className="h-5 w-5 rounded-full border border-zinc-200 bg-transparent dark:border-zinc-700"
+              className="flex h-5 w-5 items-center justify-center rounded-full bg-red-50 text-red-600 ring-1 ring-inset ring-red-600/40 dark:bg-red-900/20 dark:text-red-500 dark:ring-red-500/40"
               title="No incluida"
-            />
+            >
+              <X className="h-3.5 w-3.5 stroke-[2.5]" />
+            </div>
           )}
         </div>
       );
@@ -181,7 +176,6 @@ export const columns: ColumnDef<any>[] = [
   {
     id: "actions",
     header: () => <div className="text-center w-full">Acciones</div>,
-    // Delegamos la renderización al componente para poder usar hooks como useNavigate
     cell: ({ row }) => (
       <div className="flex justify-center w-full">
         <DataTableRowActions row={row} />

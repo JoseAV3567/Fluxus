@@ -12,8 +12,11 @@ class ReceivedSampleSerializer(AuditableSerializerMixin, serializers.ModelSerial
 
 
 class ReceivedSampleSerializer(AuditableSerializerMixin, serializers.ModelSerializer):
-    generic_name_description = serializers.CharField(
-        source="generic_name.__str__", read_only=True
+    generic_name_description = serializers.StringRelatedField(
+        source="generic_name", read_only=True
+    )
+    pharmaceutical_form_description = serializers.StringRelatedField(
+        source="pharmaceutical_form", read_only=True
     )
     sample_full_name = serializers.CharField(source="__str__", read_only=True)
 
@@ -27,10 +30,14 @@ class SampleReceptionLogSerializer(
     AuditableSerializerMixin, serializers.ModelSerializer
 ):
     samples = ReceivedSampleSerializer(many=True)
+    folios_list = serializers.SerializerMethodField()
 
     class Meta:
         model = SampleReceptionLog
         fields = "__all__"
+
+    def get_folios_list(self, obj):
+        return [str(sample.folio) for sample in obj.samples.all()]
 
     def create(self, validated_data):
         samples_data = validated_data.pop("samples")
@@ -117,3 +124,143 @@ class PharmaceuticalFormSerializer(
     class Meta:
         model = PharmaceuticalForm
         fields = "__all__"
+
+
+class SampleTypeSerializer(AuditableSerializerMixin, serializers.ModelSerializer):
+    class Meta:
+        model = SampleType
+        fields = "__all__"
+
+
+class SampleTypeSelectSerializer(AuditableSerializerMixin, serializers.ModelSerializer):
+    def to_representation(self, instance: SampleType):
+        return {
+            "label": instance.name,
+            "value": instance.pk,
+        }
+
+    class Meta:
+        model = SampleType
+        fields = ["id", "name"]
+
+
+class AreaSerializer(AuditableSerializerMixin, serializers.ModelSerializer):
+    class Meta:
+        model = Area
+        fields = "__all__"
+
+
+class AreaSelectSerializer(AuditableSerializerMixin, serializers.ModelSerializer):
+    def to_representation(self, instance: Area):
+        return {
+            "label": instance.name,
+            "value": instance.pk,
+        }
+
+    class Meta:
+        model = Area
+        fields = ["id", "name"]
+
+
+class CategoriesSerializer(AuditableSerializerMixin, serializers.ModelSerializer):
+    class Meta:
+        model = Category
+        fields = "__all__"
+
+
+class CategoriesSelectSerializer(AuditableSerializerMixin, serializers.ModelSerializer):
+    def to_representation(self, instance: Category):
+        return {
+            "label": instance.name,
+            "value": instance.pk,
+        }
+
+    class Meta:
+        model = Category
+        fields = ["id", "name"]
+
+
+class ReferenceMethodSerializer(AuditableSerializerMixin, serializers.ModelSerializer):
+    class Meta:
+        model = ReferenceMethod
+        fields = "__all__"
+
+
+class ReferenceMethodSelectSerializer(
+    AuditableSerializerMixin, serializers.ModelSerializer
+):
+    def to_representation(self, instance: ReferenceMethod):
+        return {
+            "label": instance.name,
+            "value": instance.pk,
+        }
+
+    class Meta:
+        model = ReferenceMethod
+        fields = ["id", "name"]
+
+
+class DeterminationsSelectSerializer(
+    AuditableSerializerMixin, serializers.ModelSerializer
+):
+    def to_representation(self, instance: Determination):
+        return {
+            "label": instance.name,
+            "value": instance.pk,
+        }
+
+    class Meta:
+        model = Determination
+        fields = ["id", "name"]
+
+
+class DeterminationsSerializer(AuditableSerializerMixin, serializers.ModelSerializer):
+    class Meta:
+        model = Determination
+        fields = "__all__"
+
+
+class ReferenceMethodSerializer(AuditableSerializerMixin, serializers.ModelSerializer):
+    determinations = serializers.PrimaryKeyRelatedField(
+        many=True,
+        queryset=Determination.objects.all(),
+        required=False,
+        write_only=True,
+    )
+
+    determinations_data = DeterminationsSerializer(
+        source="determinations",
+        many=True,
+        read_only=True,
+    )
+
+    client_label = serializers.CharField(source="client.name", read_only=True)
+
+    class Meta:
+        model = ReferenceMethod
+        fields = "__all__"
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data["determinations"] = data.pop("determinations_data", [])
+        return data
+
+
+class ClientPackagesSerializer(AuditableSerializerMixin, serializers.ModelSerializer):
+    class Meta:
+        model = ClientPackage
+        fields = "__all__"
+
+
+class ClientPackagesSelectSerializer(
+    AuditableSerializerMixin, serializers.ModelSerializer
+):
+    def to_representation(self, instance: ClientPackage):
+        return {
+            "label": instance.name,
+            "value": instance.pk,
+        }
+
+    class Meta:
+        model = ClientPackage
+        fields = ["id", "name"]
